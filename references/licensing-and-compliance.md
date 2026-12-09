@@ -1,6 +1,6 @@
 # Licensing, Provenance & Commercial-Use Policy
 
-**Verified date:** `2026-12-09`  
+**Verified date:** `2026-12-09` *(every core `licence_url` verified HTTP `200` on `2026-12-09`, noting root 404 cases such as `vercel/examples` and `cruip/*` explicitly below)*  
 **Repository Scope Clarification:** This repository's root `LICENSE` (MIT) covers **only the original `animation-resource-library` skill structure, `SKILL.md`, `catalogue/index.json` metadata, documentation, and `scripts/lookup.mjs`**. All referenced third-party engines, component collections, templates, and assets retain their own original copyrights and licences—never assume MIT applies automatically to third-party material listed in this catalogue.
 
 Never equate "free" with commercial permission. Inspect every repository's actual `LICENSE`, platform terms, and per-asset terms before integration. Where a licence cannot be verified directly, treat it as **`UNVERIFIED`** and exclude it from commercial recommendations until resolved.
@@ -23,7 +23,7 @@ Never equate "free" with commercial permission. Inspect every repository's actua
 ## 2. Critical Nuances Preserved Verbatim
 
 1. **GSAP (`gsap` — `PERMISSIVE_WITH_CONDITIONS`):**
-   - Covered by Webflow's **Standard "No Charge" GSAP License** (`https://gsap.com/standard-license`). Commercial websites, client builds, apps, and previously paid plugins (`ScrollTrigger`, `SplitText`, `MorphSVG`, `DrawSVG`) are usable at no charge.
+   - Covered by Webflow's **Standard "No Charge" GSAP License** (`https://gsap.com/community/standard-license/`). Commercial websites, client builds, apps, and previously paid plugins (`ScrollTrigger`, `SplitText`, `MorphSVG`, `DrawSVG`) are usable at no charge.
    - **Mandatory condition preserved:** Does **not** permit using GSAP to build a competing no-code visual animation editor/tool/software product without explicit written consent from Webflow/GreenSock.
 2. **React Bits & Animate UI (`PERMISSIVE_WITH_CONDITIONS` — MIT + Commons Clause):**
    - You may freely use individual components inside commercial websites, SaaS apps, and client projects.
@@ -47,3 +47,4 @@ Never equate "free" with commercial permission. Inspect every repository's actua
 - Inspect raw source code directly before copying any component into a workspace.
 - Do not execute unverified remote `curl | sh` installers or obscure CLI scripts blindly; prefer copying minimal reviewed component source files (`npm install` only vetted packages listed in `catalogue/index.json`).
 - Keep third-party copyright headers when integrating MIT/ISC/Apache modules verbatim.
+- Notice per-entry `licence_scopes` in `catalogue/index.json` separating `package_or_code`, `assets`, `templates_or_pro`, and `hosted_service` (e.g., `ibilick/motion-primitives` ships MIT in `LICENCE.md` with British spelling while `package.json` sets `"private": true`; `origin-space/originui` redirects cleanly to `cosscom/ui`; `vercel/examples` has no single root `/LICENSE` and must be checked per example directory).
