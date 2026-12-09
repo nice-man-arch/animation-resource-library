@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Zero-dependency lookup helper for UDI's animation-resource-library catalogue.
+// Zero-dependency lookup helper for animation-resource-library (UDI-integrated or standalone).
 // Usage:
 //   node scripts/lookup.mjs [--framework react|nextjs|vite|astro|vue|svelte|vanilla|html]
 //                           [--category animation-engine|animated-component|interaction-pattern|template]
@@ -34,8 +34,13 @@ const hasFlag = (name) => {
 
 const FW_ALIAS = {
   nuxt: 'vue',
+  vuejs: 'vue',
   sveltekit: 'svelte',
+  svelte5: 'svelte',
   html: 'vanilla',
+  js: 'vanilla',
+  next: 'nextjs',
+  reactjs: 'react',
 };
 const rawFw = flag('framework')?.toLowerCase();
 const fw = rawFw ? (FW_ALIAS[rawFw] || rawFw) : null;

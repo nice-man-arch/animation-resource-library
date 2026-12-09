@@ -1,6 +1,6 @@
 # Framework Compatibility & Zero-Lock-In Routing
 
-Do **not** assume every project uses React or Tailwind CSS. Match recommendations strictly to the target project's stack and Animation Level (`DESIGN.md`):
+Do **not** assume every project uses React or Tailwind CSS. Match recommendations strictly to the target project's stack and motion scope (from `DESIGN.md` in UDI mode, or derived from the user's task in standalone mode):
 
 | Target Framework | Native & Local Ecosystem Baseline *(Check First)* | Primary Engine Options *(When JS Motion Needed)* | UI / Animated Component Fit | Starter & Structural References |
 | :--- | :--- | :--- | :--- | :--- |
@@ -13,4 +13,4 @@ Do **not** assume every project uses React or Tailwind CSS. Match recommendation
 ## Cross-Framework Substitution Guardrails
 1. **Never cross-suggest React-only packages (`Magic UI`, `Motion Primitives`, `React Bits`, `Animate UI`, `Origin UI`, `Animata`, `Fumadocs`, `shadcn-admin`) for Vanilla, Astro-static, Vue, or Svelte projects** unless porting a pure mathematical/CSS concept manually with zero React dependencies.
 2. **Never force Tailwind CSS** on plain-CSS projects: use **React Bits (`JS-CSS` / `TS-CSS`)**, **Motion**, **GSAP**, `cinematic-ui/kit`, or `modern-web-guidance` pure-CSS primitives directly.
-3. **One Primary JS Animation Engine Rule:** Do not install `GSAP` alongside `Motion` + `Anime.js` for standard UI entrances. Pair at most one primary engine with a genuinely distinct optional runtime (`Lenis` wheel smoothing, `dotLottie`, or `Rive`) only when UDI confirms a real functional/art-direction need.
+3. **One Primary JS Animation Engine Rule:** Do not install `GSAP` alongside `Motion` + `Anime.js` for standard UI entrances. Pair at most one primary engine with a genuinely distinct optional runtime (`Lenis` wheel smoothing, `dotLottie`, or `Rive`) only when UDI or the user's task confirms a real functional/art-direction need.

@@ -1,6 +1,6 @@
 # Accessibility & Performance Engineering Standards
 
-Every resource retrieved through `animation-resource-library` must satisfy UDI's Engineering & Integrity Floor (`SKILL.md` Rule 3 + `specialists/accessibility.md` + `specialists/performance.md` + `specialists/quality-assurance.md`).
+Every resource retrieved through `animation-resource-library` must satisfy strict accessibility and performance standards (compatible with UDI's Engineering & Integrity Floor when UDI is installed).
 
 ---
 
@@ -32,4 +32,4 @@ Every resource retrieved through `animation-resource-library` must satisfy UDI's
   - Disable hover-only cursor trails, magnetic attraction, and 3D mouse-tilt handlers under `@media (hover: none) and (pointer: coarse)`—never trap scroll or run 60fps pointer listeners on phones.
   - Keep `touch-action` explicit on custom drag sliders/carousels and preserve `>= 24x24 CSS px` WCAG 2.2 SC 2.5.8 target sizing (`44x44px` comfort goal on touch controls).
 - **Contextual Cost Evaluation *(No Arbitrary Hard Numbers)*:**
-  - Do not enforce rigid universal bundle-KB limits or minimum/maximum animation counts. Evaluate actual cost against the target project's Animation Level, audience hardware (e.g., mobile commerce vs creative desktop WebGL portfolio), and verify real behaviour with browser testing + `udi-audit.mjs` on built output.
+  - Do not enforce rigid universal bundle-KB limits or minimum/maximum animation counts. Evaluate actual cost against the target project's motion scope, audience hardware (e.g., mobile commerce vs creative desktop WebGL portfolio), and verify real behaviour with browser testing (plus `udi-audit.mjs` if UDI is installed) on built output.

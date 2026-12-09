@@ -1,6 +1,6 @@
 # Category D — Templates & Full-Page Starters
 
-**Rule:** Templates are **structural and architectural starting points only**—never universal visual presets. Strip template demo palettes/fonts/copy when UDI derives a bespoke `DESIGN.md`, verify `LICENSE` at the specific repository level, and preserve `0` invented business facts.
+**Rule:** Templates are **structural and architectural starting points only**—never universal visual presets. Strip template demo palettes/fonts/copy when applying project design tokens (or UDI's `DESIGN.md`), verify `LICENSE` at the specific repository level, and preserve `0` invented business facts.
 
 | Template / Source | Stack & Target Visitor Mode | Licence & Condition | Best Structural Role |
 | :--- | :--- | :--- | :--- |

@@ -1,35 +1,39 @@
 ---
 name: animation-resource-library
 description: >-
-  Subordinate implementation catalogue for Ultimate Design Intelligence (UDI). Provides curated,
-  licence-verified animation engines, animated UI components, interaction patterns, and structural
-  template references across React, Next.js, Vite, Astro, Vue, Svelte, and Vanilla HTML/CSS/JS—without
-  prescribing aesthetics or installing monolithic kits. Load only when native CSS and local skills
-  leave an implementation gap.
+  Curated, licence-verified implementation catalogue of animation engines, animated UI components,
+  interaction patterns, and structural templates for React, Next.js, Vite, Astro, Vue, Svelte, and
+  Vanilla HTML/CSS/JS. Works standalone or subordinate to Ultimate Design Intelligence (UDI). Use
+  only when native CSS/DOM or existing project dependencies leave an implementation gap.
 ---
 
-# Animation & Resource Library *(Subordinate to UDI)*
+# Animation & Resource Library
 
-Curated, offline-first implementation vocabulary supporting UDI across React, Next.js, Vite, Astro, Vue, Svelte, and Vanilla HTML/CSS/JS. Works completely offline without MCP or API keys.
+Offline-first implementation catalogue across React, Next.js, Vite, Astro, Vue, Svelte, and Vanilla HTML/CSS/JS. Works with zero MCP servers, zero API keys, and zero paid subscriptions.
 
-## 1. Strict UDI Subordination Rules
-- **UDI is the sole Design Director:** UDI owns design philosophy, `DESIGN.md`, Decision Register, Animation Level (0–4), colour/typography, layout, and component intent.
-- **Options only—no preset authority:** Return implementation options only; external components must **never** inject default palettes, fonts, layouts, glassmorphism, glow/sparkles, or brand identity.
-- **No competing interview or memory:** Never run an independent design interview, create a second `DESIGN.md`/`PRODUCT.md`, or transfer selections across projects.
-- **Zero external resources is valid:** Always prefer returning `0` new dependencies when native CSS/DOM or existing local skills already solve the task cleanly.
+## 1. Operating Modes
+
+- **UDI-Integrated Mode *(when UDI / `DESIGN.md` is present)*:**
+  - `ultimate-design-intelligence` (UDI) remains the sole Design Director owning philosophy, `DESIGN.md`, Animation Level (`0–4`), palette, typography, and layout.
+  - Receive framework, target motion level, and requirements from UDI. Never run a competing design interview or maintain a competing Decision Register.
+- **Standalone Mode *(when UDI is not installed)*:**
+  - Operate independently as an implementation resource skill—do **not** assume or claim UDI or `DESIGN.md` is present.
+  - Determine the target framework, styling setup, existing packages, and interaction need from the user's request and workspace files.
+  - Apply restrained, task-derived motion without inventing an unrequested visual theme, neon glow aesthetic, or design system.
+- **Shared Core Rules *(Both Modes)*:** Return implementation options only (never aesthetic presets), strip upstream demo glow/palettes, adapt to the project's own tokens/CSS, and return **0 external dependencies** whenever native browser APIs suffice.
 
 ## 2. Three-Stage Retrieval & Source Inspection Workflow
-Do not load every catalogue file. Inspect only what the active task needs:
+Load only what the current requirement needs:
 
-1. **Receive Requirement & Stack:** Obtain the exact UI/motion need, target framework, Animation Level, and existing dependencies from UDI.
-2. **Stage 1 — Native & Local Check *(Required First)*:**
-   - Check browser-native CSS/WAAPI/DOM primitives first (and optional sibling skill `modern-web-guidance` if installed).
-   - Check already-installed optional sibling skills before adding external dependencies: `ultimate-design-intelligence` (UDI `templates/`, `specialists/`), `cinematic-ui` (`kit/`), `design-taste-frontend`, `react-animation-studio`, and `twenty-first-dev` (recipes by reference only). These companion integrations are optional and apply only when installed alongside this skill.
-3. **Stage 2 — Catalogue Lookup *(Only When a Gap Exists)*:**
-   - Query `node scripts/lookup.mjs --framework <fw> --category <cat>` (or read `catalogue/index.json`), then read **only** the matching category sheet below—returning **at most 3 candidates**.
-4. **Stage 3 — Source Inspection, Adaptation & Verification:**
-   - Inspect the individual upstream source file directly; never install a monolithic library for one component and never run arbitrary unreviewed install scripts.
-   - Verify licence state ([references/licensing-and-compliance.md](references/licensing-and-compliance.md)), keep to one primary JS animation engine unless distinct roles justify an approved runtime, strip upstream demo styling, rebind to `DESIGN.md` tokens, and test interactive + reduced-motion behaviour.
+1. **Stage 1 — Native & Installed Check *(Required First)*:**
+   - Check browser CSS/WAAPI/DOM primitives first (`@starting-style`, `view-timeline`, View Transitions, `<dialog>`, `popover`, CSS scroll-snap) and built-in framework transitions (`svelte/transition`, Vue `<Transition>`).
+   - Check optional sibling skills (`modern-web-guidance`, `ultimate-design-intelligence`, `cinematic-ui`, `design-taste-frontend`, `react-animation-studio`, `twenty-first-dev`) **only if installed**—never treat them as required.
+2. **Stage 2 — Catalogue Lookup *(Only When a Gap Exists)*:**
+   - Run `node <skill-dir>/scripts/lookup.mjs --framework <fw> --category <cat>` (resolving `<skill-dir>` from where this `SKILL.md` resides since working directory is the project repo).
+   - **No-Node / No-Shell Fallback:** Directly read [catalogue/index.json](catalogue/index.json), exclude `EXCLUDED`, `UNVERIFIED`, `PAID_FEATURE_REQUIRED`, and `discovery-only` entries unless explicitly audited, then open **only** the single matching category sheet below—returning **at most 3 candidates**.
+3. **Stage 3 — Source Inspection, Adaptation & Verification:**
+   - Inspect individual upstream component files directly before copying; never bulk-install showcase kits or execute unreviewed remote install scripts.
+   - Verify licence terms ([references/licensing-and-compliance.md](references/licensing-and-compliance.md)), keep at most one primary JS animation engine unless distinct roles justify an approved runtime, adapt styling to project tokens, and verify keyboard focus + `prefers-reduced-motion`.
 
 ## 3. Catalogue & Policy Directory *(Load Selectively)*
 

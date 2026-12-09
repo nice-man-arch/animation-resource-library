@@ -20,7 +20,7 @@
 
 | Engine | Only Justified When | Licence & Provenance | Constraints |
 | :--- | :--- | :--- | :--- |
-| **Lenis** (`lenis` `1.3.30`) | Level 3–4 editorial/showcase sites where UDI explicitly approves wheel inertia smoothing paired with scrubbed scenes. | **`PERMISSIVE` (`MIT`)** · [darkroomengineering/lenis](https://github.com/darkroomengineering/lenis) (`LICENSE`) | **Do not** use on docs (`Read`), SaaS (`Operate`), or coarse/touch devices; disable automatically under `prefers-reduced-motion`. |
+| **Lenis** (`lenis` `1.3.30`) | Level 3–4 or showcase editorial sites where smooth wheel inertia paired with scrubbed scenes is explicitly approved. | **`PERMISSIVE` (`MIT`)** · [darkroomengineering/lenis](https://github.com/darkroomengineering/lenis) (`LICENSE`) | **Do not** use on docs (`Read`), SaaS (`Operate`), or coarse/touch devices; disable automatically under `prefers-reduced-motion`. |
 | **dotLottie** (`@lottiefiles/dotlottie-web` `0.83.2`) | Displaying client-supplied or free Lottie Simple License `.lottie`/`.json` vector illustrations. | **`PERMISSIVE_WITH_CONDITIONS` (`MIT` player / separate asset licence)** · [LottieFiles/dotlottie-web](https://github.com/LottieFiles/dotlottie-web) (`LICENSE`) | Prefer over legacy `lottie-web` (`5.13.0`, larger unpacked JS payload). Self-host `.wasm` (ThorVG) & lazy-load below fold. Separate **MIT runtime** from **asset licence** (`Lottie Simple License` for free assets; **do not** recommend paid/premium Lottie assets). |
 
 ## 4. Excluded / Optional-Paid Engines & Tiers *(Outside Approved Free Core)*
