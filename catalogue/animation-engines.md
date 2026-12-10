@@ -27,5 +27,5 @@
 
 Excluded from standard `lookup.mjs` recommendations unless explicitly opted in with `--include-paid`:
 
-- **Rive Paid Editor Exports (`rive` — `PAID_FEATURE_REQUIRED`):** While `@rive-app/canvas` (`2.58.0`) and `@rive-app/webgl2` runtimes are `MIT`, authoring unbranded production `.riv` exports without Rive's visible splash screen requires a paid Rive subscription (Cadet+ plan), and Marketplace `.riv` files default to `CC BY 4.0`. Never select Rive unless the client already owns clean unbranded `.riv` files.
+- **Rive Paid Editor Exports (`rive` — `PAID_FEATURE_REQUIRED`):** While `@rive-app/canvas` (`2.59.0`) and `@rive-app/webgl2` runtimes are `MIT`, authoring unbranded production `.riv` exports without Rive's visible splash screen requires a paid Rive subscription (Cadet+ plan), and Marketplace `.riv` files default to `CC BY 4.0`. Never select Rive unless the client already owns clean unbranded `.riv` files.
 - **Motion+ *(Paid)*:** Motion's open-source MIT engine (`motion`) is core; **Motion+** paid templates and commercial UI blocks are excluded.

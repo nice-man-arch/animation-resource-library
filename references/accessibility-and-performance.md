@@ -19,8 +19,9 @@ Every resource retrieved through `animation-resource-library` must satisfy stric
 - **Not all CSS animations run on the compositor:**
   - `transform`, `opacity`, and promoted `clip-path` (depending on browser paint layers) avoid document reflow, whereas animating `width`, `height`, `top`, `left`, `margin`, `padding`, `interpolate-size` (`block-size: auto`), `box-shadow`, `background-color`, or `filter` triggers layout and/or main-thread repaint.
   - Prefer animating `transform` and `opacity` for high-frequency, multi-element, or low-end mobile motion; treat CSS layout transitions (`interpolate-size`) carefully on isolated small UI elements (e.g., single accordion disclosure), never across dense scrolled lists.
-- **Pause Off-Screen & Release GPU Contexts:**
+- **Pause Off-Screen & Manage GPU Layer Memory:**
   - Pause off-screen `requestAnimationFrame` loops, WebGL shaders, and heavy particle canvases using `IntersectionObserver`.
+  - Apply `will-change` only when profiling reveals rasterization flicker and only across active animated targets (every promoted layer allocates GPU texture memory proportional to `width * height * dpr^2`, which can exhaust constrained mobile tile budgets if left permanently on long card grids).
   - Lazy-load optional WebGL, Three.js, `dotLottie` (`.wasm`), or `Rive` runtimes below the fold so initial LCP and main-thread hydration stay fast.
   - Explicitly tear down WebGL contexts (`WEBGL_lose_context`) on route/component unmount.
 
