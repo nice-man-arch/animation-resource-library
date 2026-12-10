@@ -40,24 +40,33 @@ Covers: **Drag and gesture interactions** and **Cursor interactions**.
 ```js
 // Desktop mouse drag + accessible Prev/Next buttons; touch uses native scrolling smoothly
 export function mountDragRail(rail, prevBtn, nextBtn) {
+  if (!rail) return () => {};
+  const ac = new AbortController();
   const step = () => Math.max(rail.clientWidth * 0.8, 240);
-  prevBtn?.addEventListener('click', () => rail.scrollBy({ left: -step() }));
-  nextBtn?.addEventListener('click', () => rail.scrollBy({ left: step() }));
+  prevBtn?.addEventListener('click', () => rail.scrollBy({ left: -step() }), { signal: ac.signal });
+  nextBtn?.addEventListener('click', () => rail.scrollBy({ left: step() }), { signal: ac.signal });
 
-  let dragging = false, startX = 0, startScroll = 0;
+  let dragging = false, startX = 0, startScroll = 0, activePointerId = null;
   rail.addEventListener('pointerdown', (e) => {
     if (e.pointerType !== 'mouse' || e.button !== 0) return; // Touch & pen stay native!
-    dragging = true; startX = e.clientX; startScroll = rail.scrollLeft;
-    rail.setPointerCapture(e.pointerId);
-  });
+    dragging = true;
+    activePointerId = e.pointerId;
+    startX = e.clientX;
+    startScroll = rail.scrollLeft;
+    rail.setPointerCapture?.(e.pointerId);
+  }, { signal: ac.signal });
   rail.addEventListener('pointermove', (e) => {
     if (!dragging) return;
     rail.scrollLeft = startScroll - (e.clientX - startX);
-  });
-  const end = () => { dragging = false; };
-  rail.addEventListener('pointerup', end);
-  rail.addEventListener('pointercancel', end);
-  return () => { rail.removeEventListener('pointerup', end); rail.removeEventListener('pointercancel', end); };
+  }, { signal: ac.signal });
+  const end = () => {
+    if (dragging && activePointerId !== null) rail.releasePointerCapture?.(activePointerId);
+    dragging = false;
+    activePointerId = null;
+  };
+  rail.addEventListener('pointerup', end, { signal: ac.signal });
+  rail.addEventListener('pointercancel', end, { signal: ac.signal });
+  return () => ac.abort();
 }
 ```
 

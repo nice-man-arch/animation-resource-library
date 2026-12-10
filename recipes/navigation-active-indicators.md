@@ -27,24 +27,31 @@ Covers: **Navigation transitions** (active tab underline/pill, sticky header ada
 ```
 
 ```js
-// Sticky condensed state without window.onscroll
-const sentinel = document.getElementById('top-sentinel');
-const header = document.getElementById('site-header');
-const io = new IntersectionObserver(([e]) => header?.classList.toggle('is-stuck', !e.isIntersecting));
-if (sentinel) io.observe(sentinel);
-
-// Sync aria-expanded with native top-layer drawer
-const drawer = document.getElementById('mobile-nav');
-const openBtn = document.getElementById('open-menu');
-openBtn?.addEventListener('click', () => { drawer?.showModal(); openBtn.setAttribute('aria-expanded', 'true'); });
-document.getElementById('close-menu')?.addEventListener('click', () => drawer?.close());
-drawer?.addEventListener('close', () => openBtn?.setAttribute('aria-expanded', 'false'));
+export function mountNavAndDrawer({ sentinel, header, drawer, openBtn, closeBtn }) {
+  const ac = new AbortController();
+  let io = null;
+  if (sentinel && header && 'IntersectionObserver' in window) {
+    io = new IntersectionObserver(([e]) => header.classList.toggle('is-stuck', !e.isIntersecting));
+    io.observe(sentinel);
+  }
+  openBtn?.addEventListener('click', () => {
+    if (!drawer || drawer.open) return;
+    drawer.showModal();
+    openBtn.setAttribute('aria-expanded', 'true');
+  }, { signal: ac.signal });
+  closeBtn?.addEventListener('click', () => drawer?.close(), { signal: ac.signal });
+  drawer?.addEventListener('close', () => openBtn?.setAttribute('aria-expanded', 'false'), { signal: ac.signal });
+  return () => {
+    io?.disconnect();
+    ac.abort();
+  };
+}
 ```
 
 **Sliding Active Tab Pill — React (`Motion` `LazyMotion`) & Pure CSS Anchor Alternative:**
 ```css
 /* Pure CSS sliding indicator in Anchor Positioning browsers, clean active border fallback elsewhere */
-.tablist { position: relative; display: flex; gap: 0.25rem; }
+.tablist { position: relative; isolation: isolate; display: flex; gap: 0.25rem; }
 .tab-btn[aria-selected="true"] { anchor-name: --active-tab; }
 @supports (anchor-name: --a) {
   .tab-pill {

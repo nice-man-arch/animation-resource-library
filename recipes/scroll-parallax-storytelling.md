@@ -50,6 +50,7 @@ gsap.registerPlugin(ScrollTrigger);
 
 export function mountPinnedStory(stageEl, panelEls) {
   const mm = gsap.matchMedia();
+  // Illustrative desktop viewport width >= 900px & reduced-motion guard; tune breakpoint per layout
   mm.add('(prefers-reduced-motion: no-preference) and (min-width: 900px)', () => {
     const tl = gsap.timeline({
       scrollTrigger: { trigger: stageEl, start: 'top top', end: '+=1600', pin: true, scrub: 0.6 },

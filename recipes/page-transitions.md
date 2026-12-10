@@ -25,13 +25,22 @@ Covers: **Page transitions** across multi-page static sites (MPA) and client-sid
 
 **SPA Feature-Detected Wrapper (React / Next / Vue / Svelte):**
 ```js
+let activeRouteTransition = null;
+
 export function navigateWithTransition(commitUpdateFn) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (!document.startViewTransition || reduced) {
     commitUpdateFn();
-    return;
+    return Promise.resolve();
   }
-  document.startViewTransition(() => commitUpdateFn());
+  activeRouteTransition?.skipTransition?.();
+  const vt = document.startViewTransition(() => commitUpdateFn());
+  vt.ready?.catch(() => {});
+  vt.updateCallbackDone?.catch(() => {});
+  activeRouteTransition = vt;
+  return vt.finished.catch(() => {}).finally(() => {
+    if (activeRouteTransition === vt) activeRouteTransition = null;
+  });
 }
 ```
 *(In **React**, wrap `commitUpdateFn` inside `flushSync(() => setState(...))` so DOM reflects the new route synchronously inside the `startViewTransition` callback; in **Astro**, drop `<ClientRouter />` in the `<head>` layout.)*

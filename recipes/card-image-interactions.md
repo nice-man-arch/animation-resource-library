@@ -54,7 +54,8 @@ export function mountPointerHighlight(gridEl) {
   if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return () => {};
   let frame = 0;
   const onMove = (e) => {
-    const card = e.target.closest('.media-card');
+    const targetEl = e.target instanceof Element ? e.target : null;
+    const card = targetEl?.closest('.media-card');
     if (!card || frame) return;
     frame = requestAnimationFrame(() => {
       const r = card.getBoundingClientRect();

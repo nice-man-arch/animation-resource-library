@@ -62,7 +62,7 @@ export function mountBatchReveals(root = document) {
 }
 ```
 
-**React (`Motion` `LazyMotion` `strict`) Variation (when already using `motion`):**
+**React (`Motion` `LazyMotion` `strict`) Variation (when already using `motion` — below-the-fold only; use `initial={false}` above the fold so SSR HTML stays visible):**
 ```jsx
 import { LazyMotion, MotionConfig, domAnimation, m } from 'motion/react';
 // Wrap once at app root: <LazyMotion features={domAnimation} strict><MotionConfig reducedMotion="user">

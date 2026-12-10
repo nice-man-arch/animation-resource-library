@@ -11,11 +11,13 @@ Covers: **Micro-interactions and state feedback** and **Loading and progress fee
 7. **Working Minimal Implementations (Zero External Dependencies):**
 
 ```html
-<button type="button" class="async-btn" data-state="idle" aria-live="polite">
-  <span class="btn-label">Save changes</span>
+<button type="button" class="async-btn" data-state="idle">
+  <span class="btn-label" aria-hidden="false">Save changes</span>
   <span class="btn-spinner" aria-hidden="true"></span>
-  <span class="btn-done">Saved</span>
+  <span class="btn-done" aria-hidden="true">Saved</span>
+  <span class="btn-error" aria-hidden="true">Retry</span>
 </button>
+<span class="sr-only" id="save-status" aria-live="polite"></span>
 <progress class="honest-meter" max="100" value="42">42%</progress>
 ```
 
@@ -36,14 +38,25 @@ Covers: **Micro-interactions and state feedback** and **Loading and progress fee
 }
 .async-btn[data-state="idle"]    .btn-label   { opacity: 1; }
 .async-btn[data-state="idle"]    .btn-spinner,
-.async-btn[data-state="idle"]    .btn-done    { opacity: 0; pointer-events: none; }
+.async-btn[data-state="idle"]    .btn-done,
+.async-btn[data-state="idle"]    .btn-error   { opacity: 0; pointer-events: none; }
 .async-btn[data-state="loading"] .btn-label,
-.async-btn[data-state="loading"] .btn-done    { opacity: 0; }
+.async-btn[data-state="loading"] .btn-done,
+.async-btn[data-state="loading"] .btn-error   { opacity: 0; }
 .async-btn[data-state="loading"] .btn-spinner { opacity: 1; }
 .async-btn[data-state="done"]    .btn-label,
-.async-btn[data-state="done"]    .btn-spinner { opacity: 0; }
+.async-btn[data-state="done"]    .btn-spinner,
+.async-btn[data-state="done"]    .btn-error   { opacity: 0; }
 .async-btn[data-state="done"]    .btn-done    { opacity: 1; }
+.async-btn[data-state="error"]   .btn-label,
+.async-btn[data-state="error"]   .btn-spinner,
+.async-btn[data-state="error"]   .btn-done    { opacity: 0; }
+.async-btn[data-state="error"]   .btn-error   { opacity: 1; }
 
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+}
 .btn-spinner {
   width: 16px; height: 16px; border-radius: 50%;
   border: 2px solid currentColor; border-top-color: transparent;
@@ -57,18 +70,37 @@ Covers: **Micro-interactions and state feedback** and **Loading and progress fee
 ```
 
 ```js
-// Set aria-busy rather than disabling focus mid-press when announcing completion
-export async function runAsyncAction(btn, asyncTask) {
-  if (btn.getAttribute('aria-busy') === 'true') return;
+const syncAria = (btn, state) => {
+  btn.querySelector('.btn-label')?.setAttribute('aria-hidden', String(state !== 'idle'));
+  btn.querySelector('.btn-done')?.setAttribute('aria-hidden', String(state !== 'done'));
+  btn.querySelector('.btn-error')?.setAttribute('aria-hidden', String(state !== 'error'));
+};
+
+export async function runAsyncAction(btn, asyncTask, statusEl = null, resetDelayMs = 1600) {
+  if (!btn || btn.getAttribute('aria-busy') === 'true') return;
+  let timer = 0;
   btn.setAttribute('aria-busy', 'true');
   btn.dataset.state = 'loading';
+  syncAria(btn, 'loading');
+  if (statusEl) statusEl.textContent = 'Saving changes...';
   try {
     await asyncTask();
     btn.dataset.state = 'done';
-    setTimeout(() => { btn.dataset.state = 'idle'; }, 1600);
+    syncAria(btn, 'done');
+    if (statusEl) statusEl.textContent = 'Saved.';
+    timer = setTimeout(() => {
+      btn.dataset.state = 'idle';
+      syncAria(btn, 'idle');
+    }, resetDelayMs);
+  } catch (err) {
+    btn.dataset.state = 'error';
+    syncAria(btn, 'error');
+    if (statusEl) statusEl.textContent = 'Save failed. Activate Retry to try again.';
+    throw err;
   } finally {
     btn.removeAttribute('aria-busy');
   }
+  return () => clearTimeout(timer);
 }
 ```
 

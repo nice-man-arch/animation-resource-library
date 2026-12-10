@@ -37,13 +37,22 @@ Covers: **Text and typography animations** (editorial hero headlines, masked rev
 
 ```js
 export function splitWordsSafely(el) {
-  const rawText = el.textContent?.trim() || '';
-  if (!rawText || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (!el || el.dataset.splitDone === 'true') return () => {};
+  const rawText = el.dataset.originalText || el.textContent?.trim() || '';
+  if (!rawText) return () => {};
+  el.dataset.originalText = rawText;
+
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    el.textContent = rawText;
+    return () => {};
+  }
+
   document.documentElement.classList.add('split-ready');
   // Screen readers read aria-label as one natural sentence, ignoring decorative word spans!
   el.setAttribute('aria-label', rawText);
   el.textContent = '';
   const words = rawText.split(/\s+/);
+  const inners = [];
   words.forEach((word, i) => {
     const mask = document.createElement('span');
     mask.className = 'word-mask';
@@ -55,8 +64,25 @@ export function splitWordsSafely(el) {
     mask.appendChild(inner);
     el.appendChild(mask);
     if (i < words.length - 1) el.append(' ');
-    requestAnimationFrame(() => inner.classList.replace('is-entering', 'is-visible'));
+    inners.push(inner);
   });
+  el.dataset.splitDone = 'true';
+
+  // Double-rAF guarantees initial translate3d(0, 110%, 0) paints before transitioning to is-visible
+  let f2 = 0;
+  const f1 = requestAnimationFrame(() => {
+    f2 = requestAnimationFrame(() => {
+      inners.forEach((inner) => inner.classList.replace('is-entering', 'is-visible'));
+    });
+  });
+
+  return () => {
+    cancelAnimationFrame(f1);
+    cancelAnimationFrame(f2);
+    delete el.dataset.splitDone;
+    el.textContent = rawText;
+    el.removeAttribute('aria-label');
+  };
 }
 ```
 
