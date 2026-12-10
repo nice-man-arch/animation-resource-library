@@ -1,6 +1,6 @@
 {
-  "schema_version": "2.0.0",
-  "last_verified": "2026-12-09",
+  "schema_version": "2.1.0",
+  "last_verified": "2026-12-10",
   "entries": [
     {
       "id": "native-css-waapi",
@@ -28,7 +28,7 @@
       "source_url": "https://developer.mozilla.org/en-US/docs/Web/API/Web_Animations_API",
       "repository_url": "https://github.com/GoogleChrome/modern-web-guidance",
       "version": "Evergreen 2026 Baseline",
-      "last_verified": "2026-12-09",
+      "last_verified": "2026-12-10",
       "catalogue_doc": "catalogue/animation-engines.md",
       "notes": "Always check first. Note: only transform/opacity/clipped layers avoid layout/paint; width/height/interpolate-size trigger layout.",
       "provides": "CSS @starting-style, scroll()/view-timeline, View Transitions API, <dialog>, popover, scroll-snap, WAAPI element.animate()",
@@ -72,7 +72,10 @@
       "known_limitations": [
         "Single-axis CSS scroll-driven & Anchor Positioning require progressive @supports fallbacks in older engines; multi-beat cross-list unmount springs remain simpler in JS engines"
       ],
-      "maintenance_status": "evergreen web standard (checked 2026-12-09)"
+      "maintenance_status": "evergreen web standard (checked 2026-12-09)",
+      "availability": "always",
+      "standalone_eligible": true,
+      "npm_package": ""
     },
     {
       "id": "motion",
@@ -100,7 +103,7 @@
       "source_url": "https://motion.dev/",
       "repository_url": "https://github.com/motiondivision/motion",
       "version": "15.0.2 (npm latest on 2026-12-09)",
-      "last_verified": "2026-12-09",
+      "last_verified": "2026-12-10",
       "catalogue_doc": "catalogue/animation-engines.md",
       "notes": "Prefer LazyMotion + domAnimation (~5 KB initial reported in v12-15 docs) and <MotionConfig reducedMotion='user'>.",
       "provides": "LazyMotion, AnimatePresence unmount orchestration, spring physics, shared-element layoutId, useScroll, WAAPI mini animate()",
@@ -142,7 +145,10 @@
       "known_limitations": [
         "Requires <LazyMotion features={domAnimation} strict> with <m.*> tags in React to avoid full ~34KB bundle; <motion.*> inside strict throws runtime error"
       ],
-      "maintenance_status": "active (npm 15.0.2 verified 2026-12-09)"
+      "maintenance_status": "active (npm 15.0.2 verified 2026-12-09)",
+      "availability": "always",
+      "standalone_eligible": true,
+      "npm_package": "motion"
     },
     {
       "id": "gsap",
@@ -172,7 +178,7 @@
       "source_url": "https://gsap.com/",
       "repository_url": "https://github.com/greensock/GSAP",
       "version": "3.15.1 (npm latest on 2026-12-09)",
-      "last_verified": "2026-12-09",
+      "last_verified": "2026-12-10",
       "catalogue_doc": "catalogue/animation-engines.md",
       "notes": "Best for complex scrollytelling timelines. Must guard with gsap.matchMedia() & useGSAP cleanup.",
       "provides": "GSAP core timelines, ScrollTrigger, SplitText, MorphSVG, Flip, gsap.matchMedia() lifecycle helper",
@@ -200,7 +206,7 @@
       "accessibility_score": "audit-per-snippet",
       "install_method": "npm install gsap (+ @gsap/react for useGSAP hook)",
       "licence_scopes": {
-        "package_or_code": "Standard 'No Charge' GSAP License (verified HTTP 200 on 2026-12-09): free for websites/apps & plugins; PROHIBITS building competing visual no-code animation builders/editors",
+        "package_or_code": "Standard 'No Charge' GSAP License (verified HTTP 200 at gsap.com/community/standard-license/ on 2026-12-10; npm package.json states Standard 'no charge' license; GitHub SPDX None): free for websites/apps & plugins; PROHIBITS building competing visual no-code animation builders/editors",
         "assets": "N/A",
         "templates_or_pro": "Included core/plugins are no-charge under Standard License terms",
         "hosted_service": "None"
@@ -211,7 +217,10 @@
       "known_limitations": [
         "Prohibited in commercial visual animation/design tools competing with Webflow/GSAP; requires gsap.matchMedia() for reduced motion and useGSAP cleanup in React"
       ],
-      "maintenance_status": "active (npm 3.15.1 verified 2026-12-09)"
+      "maintenance_status": "active (npm 3.15.1 verified 2026-12-09)",
+      "availability": "always",
+      "standalone_eligible": true,
+      "npm_package": "gsap"
     },
     {
       "id": "auto-animate",
@@ -239,7 +248,7 @@
       "source_url": "https://auto-animate.formkit.com/",
       "repository_url": "https://github.com/formkit/auto-animate",
       "version": "0.11.0 (npm latest on 2026-12-09)",
-      "last_verified": "2026-12-09",
+      "last_verified": "2026-12-10",
       "catalogue_doc": "catalogue/animation-engines.md",
       "notes": "Zero-config list/accordion reorder transitions; native prefers-reduced-motion support; skip if Motion layout is already loaded.",
       "provides": "Zero-config single-ref FLIP utility automating add, remove, and sort reorder transitions",
@@ -270,7 +279,10 @@
       "known_limitations": [
         "Not meant for scroll choreography or custom multi-stage timelines; redundant if Motion layout is already active"
       ],
-      "maintenance_status": "maintained / stable (npm 0.11.0 verified 2026-12-09)"
+      "maintenance_status": "maintained / stable (npm 0.11.0 verified 2026-12-09)",
+      "availability": "always",
+      "standalone_eligible": true,
+      "npm_package": "@formkit/auto-animate"
     },
     {
       "id": "animejs",
@@ -297,7 +309,7 @@
       "source_url": "https://animejs.com/",
       "repository_url": "https://github.com/juliangarnier/anime",
       "version": "5.0.1 (npm latest on 2026-12-09)",
-      "last_verified": "2026-12-09",
+      "last_verified": "2026-12-10",
       "catalogue_doc": "catalogue/animation-engines.md",
       "notes": "Pure MIT SVG/canvas/timeline alternative to GSAP for non-React or builder-safe products.",
       "provides": "Pure-MIT deterministic DOM, SVG, canvas, and timeline stagger animation engine",
@@ -331,7 +343,10 @@
       "known_limitations": [
         "Does not include React unmount lifecycle helpers like AnimatePresence; duplicates GSAP if bundled together"
       ],
-      "maintenance_status": "active (npm 5.0.1 verified 2026-12-09)"
+      "maintenance_status": "active (npm 5.0.1 verified 2026-12-09)",
+      "availability": "always",
+      "standalone_eligible": true,
+      "npm_package": "animejs"
     },
     {
       "id": "lenis",
@@ -359,7 +374,7 @@
       "source_url": "https://lenis.darkroom.engineering/",
       "repository_url": "https://github.com/darkroomengineering/lenis",
       "version": "1.3.30 (npm latest on 2026-12-09)",
-      "last_verified": "2026-12-09",
+      "last_verified": "2026-12-10",
       "catalogue_doc": "catalogue/animation-engines.md",
       "notes": "Optional Level 3-4 showcase scroll smoothing only. Must disable under reduced motion and touch pointers.",
       "provides": "Lightweight smooth wheel-scroll normalization synchronized with rAF / ScrollTrigger",
@@ -387,7 +402,10 @@
       "known_limitations": [
         "Breaks expected native scrollbar feel on docs/SaaS CRUD surfaces and must be disabled on coarse touch devices and reduced-motion"
       ],
-      "maintenance_status": "active (npm 1.3.30 verified 2026-12-09)"
+      "maintenance_status": "active (npm 1.3.30 verified 2026-12-09)",
+      "availability": "always",
+      "standalone_eligible": true,
+      "npm_package": "lenis"
     },
     {
       "id": "dotlottie",
@@ -417,7 +435,7 @@
       "source_url": "https://lottiefiles.com/",
       "repository_url": "https://github.com/LottieFiles/dotlottie-web",
       "version": "0.83.2 (npm latest on 2026-12-09)",
-      "last_verified": "2026-12-09",
+      "last_verified": "2026-12-10",
       "catalogue_doc": "catalogue/animation-engines.md",
       "notes": "Prefer over legacy lottie-web; self-host .wasm & lazy-load. Use only client-supplied or free assets\u2014never premium paid Lottie packs.",
       "provides": "Compressed ThorVG WASM player runtime for client-supplied .lottie and .json vector animations",
@@ -449,7 +467,10 @@
       "known_limitations": [
         "Requires loading a ThorVG WASM runtime (~lazy-load below fold); free runtime does NOT grant commercial rights to third-party paid Lottie assets"
       ],
-      "maintenance_status": "active (npm 0.83.2 verified 2026-12-09)"
+      "maintenance_status": "active (npm 0.83.2 verified 2026-12-09)",
+      "availability": "always",
+      "standalone_eligible": true,
+      "npm_package": "@lottiefiles/dotlottie-web"
     },
     {
       "id": "rive",
@@ -478,8 +499,8 @@
       "package_or_repo": "@rive-app/canvas / @rive-app/webgl2 / @rive-app/react-canvas",
       "source_url": "https://rive.app/",
       "repository_url": "https://github.com/rive-app/rive-wasm",
-      "version": "2.58.0 (@rive-app/canvas on 2026-12-09)",
-      "last_verified": "2026-12-09",
+      "version": "2.59.0 (@rive-app/canvas on 2026-12-10)",
+      "last_verified": "2026-12-10",
       "catalogue_doc": "catalogue/animation-engines.md",
       "notes": "Use only when client supplies unbranded .riv exports or holds paid Rive plan + verifies per-asset CC BY 4.0 terms.",
       "provides": "State-machine interactive vector runtime (@rive-app/canvas / webgl2) for .riv binaries",
@@ -510,7 +531,10 @@
       "known_limitations": [
         "Excluded from zero-cost defaults due to free-tier export splash screen restriction; WASM canvas overhead"
       ],
-      "maintenance_status": "active (npm 2.58.0 verified 2026-12-09)"
+      "maintenance_status": "active (npm 2.59.0 verified 2026-12-10)",
+      "availability": "always",
+      "standalone_eligible": true,
+      "npm_package": "@rive-app/canvas"
     },
     {
       "id": "motion-primitives",
@@ -537,7 +561,7 @@
       "source_url": "https://motion-primitives.com/",
       "repository_url": "https://github.com/ibelick/motion-primitives",
       "version": "repo pushed 2026-09-28 (pkg v0.1.0)",
-      "last_verified": "2026-12-09",
+      "last_verified": "2026-12-10",
       "catalogue_doc": "catalogue/animated-components.md",
       "notes": "Highest restraint among React motion libraries (33 core primitives: morphing dialog, accordion, progressive blur, text effects, scroll progress).",
       "provides": "33 restrained MIT React motion primitives (morphing-dialog, accordion, disclosure, sliding-number, text-effect, progressive-blur, cursor)",
@@ -566,7 +590,7 @@
       "accessibility_score": "high-aria",
       "install_method": "Copy single component TSX + npm install motion (+ @radix-ui when overlay)",
       "licence_scopes": {
-        "package_or_code": "MIT License (verified at ibelick/motion-primitives LICENCE.md on 2026-12-09; note British spelling LICENCE.md, package.json private:true without license field)",
+        "package_or_code": "MIT License (verified at ibelick/motion-primitives LICENCE.md on 2026-12-10; note British spelling LICENCE.md\u2014upstream README links broken /LICENSE.md and package.json sets private:true without license field)",
         "assets": "N/A",
         "templates_or_pro": "Pro kit excluded if/when offered separately",
         "hosted_service": "None"
@@ -575,7 +599,10 @@
       "known_limitations": [
         "React + Tailwind + motion required; check Radix focus props carefully when adapting morphing-dialog"
       ],
-      "maintenance_status": "active (repo pushed 2026-09-28; LICENCE.md verified 2026-12-09)"
+      "maintenance_status": "active (repo pushed 2026-09-28; LICENCE.md HTTP 200 verified 2026-12-10)",
+      "availability": "always",
+      "standalone_eligible": true,
+      "npm_package": ""
     },
     {
       "id": "magic-ui",
@@ -602,7 +629,7 @@
       "source_url": "https://magicui.design/",
       "repository_url": "https://github.com/magicuidesign/magicui",
       "version": "258 registry items (repo pushed 2026-12-07)",
-      "last_verified": "2026-12-09",
+      "last_verified": "2026-12-10",
       "catalogue_doc": "catalogue/animated-components.md",
       "notes": "Strip neon/marquee/glow defaults and align tokens with DESIGN.md. Copy single items, never bulk-install.",
       "provides": "258 React/Tailwind v4 marketing components (animated-beam, marquee, bento-grid, morphing-text, animated-list, magic-card, pointer)",
@@ -634,7 +661,10 @@
       "known_limitations": [
         "Default aesthetic leans dark/AI-glow/marquee heavy\u2014must strip tokens; some effects add WebGL/canvas deps like cobe; Pro templates are paid"
       ],
-      "maintenance_status": "active (repo pushed 2026-12-07)"
+      "maintenance_status": "active (repo pushed 2026-12-10)",
+      "availability": "always",
+      "standalone_eligible": true,
+      "npm_package": ""
     },
     {
       "id": "react-bits",
@@ -659,7 +689,7 @@
       "source_url": "https://reactbits.dev/",
       "repository_url": "https://github.com/DavidHDev/react-bits",
       "version": "repo pushed 2026-12-06",
-      "last_verified": "2026-12-09",
+      "last_verified": "2026-12-10",
       "catalogue_doc": "catalogue/animated-components.md",
       "notes": "Ships 4 flavors (JS-CSS, JS-TW, TS-CSS, TS-TW)\u2014useful when Tailwind is absent. Check engine matches project's single primary engine.",
       "provides": "Kinetic text, interactive cards, fluid docks, and Shader/WebGL backgrounds in 4 explicit stacks (JS-CSS, JS-TW, TS-CSS, TS-TW)",
@@ -685,7 +715,7 @@
       "accessibility_score": "audit-per-snippet",
       "install_method": "Copy single variant source (JS/TS + CSS/TW) + match component's engine",
       "licence_scopes": {
-        "package_or_code": "MIT + Commons Clause v1.0 (verified at LICENSE.md on 2026-12-09): commercial websites/apps OK; selling/redistributing as UI kit/template pack PROHIBITED",
+        "package_or_code": "MIT + Commons Clause v1.0 (verified at LICENSE.md on 2026-12-10; GitHub SPDX reports NOASSERTION due to Commons Clause): commercial websites/apps OK; selling/redistributing as UI kit/template pack PROHIBITED",
         "assets": "Shader code governed under same MIT + Commons Clause repo terms",
         "templates_or_pro": "Excluded: React Bits Pro paid blocks",
         "hosted_service": "None"
@@ -696,7 +726,10 @@
       "known_limitations": [
         "Commons Clause blocks commercial UI-kit/builder resale; individual snippets vary wildly across motion, gsap, CSS, and @react-three/fiber\u2014audit GPU memory and primary engine conflict"
       ],
-      "maintenance_status": "active (repo pushed 2026-12-06)"
+      "maintenance_status": "active (repo pushed 2026-12-06)",
+      "availability": "always",
+      "standalone_eligible": true,
+      "npm_package": ""
     },
     {
       "id": "animate-ui",
@@ -723,7 +756,7 @@
       "source_url": "https://animate-ui.com/",
       "repository_url": "https://github.com/imskyleen/animate-ui",
       "version": "repo pushed 2026-12-06",
-      "last_verified": "2026-12-09",
+      "last_verified": "2026-12-10",
       "catalogue_doc": "catalogue/animated-components.md",
       "notes": "Strong accessibility via Radix/Base UI/React Aria primitives; inspect Commons Clause acceptance first.",
       "provides": "Motion-enhanced wrappers over accessible Radix UI, Base UI, and React Aria headless primitives",
@@ -745,7 +778,7 @@
       "accessibility_score": "high-aria",
       "install_method": "Copy component TSX + npm install motion + underlying headless primitive",
       "licence_scopes": {
-        "package_or_code": "MIT + Commons Clause (verified at imskyleen/animate-ui LICENSE.md on 2026-12-09): commercial sites OK; UI kit/template resale PROHIBITED",
+        "package_or_code": "MIT + Commons Clause (verified at LICENSE.md on 2026-12-10; GitHub SPDX reports NOASSERTION due to Commons Clause): commercial sites OK; UI kit/template resale PROHIBITED",
         "assets": "N/A",
         "templates_or_pro": "None beyond Commons Clause restriction",
         "hosted_service": "None"
@@ -756,7 +789,10 @@
       "known_limitations": [
         "Subject to Commons Clause UI-kit resale restriction; prefer Origin UI or Motion Primitives if pure unconditional MIT is mandated"
       ],
-      "maintenance_status": "active (repo pushed 2026-12-06)"
+      "maintenance_status": "active (repo pushed 2026-12-06)",
+      "availability": "always",
+      "standalone_eligible": true,
+      "npm_package": ""
     },
     {
       "id": "origin-ui",
@@ -782,7 +818,7 @@
       "source_url": "https://originui.com/",
       "repository_url": "https://github.com/cosscom/ui",
       "version": "repo pushed 2026-12-04",
-      "last_verified": "2026-12-09",
+      "last_verified": "2026-12-10",
       "catalogue_doc": "catalogue/animated-components.md",
       "notes": "Clean, low-motion SaaS/Operate-mode primitives (inputs, tables, dialogs, navigation) without landing-page glare.",
       "provides": "High-craft, restrained React + Tailwind primitives (inputs, selects, tables, dialogs, tabs, switches) built on Radix / React Aria",
@@ -816,7 +852,10 @@
       "known_limitations": [
         "Now hosted under cosscom/ui (origin-space/originui redirects); focuses on low-motion UI controls rather than editorial storytelling effects"
       ],
-      "maintenance_status": "active (repo pushed 2026-12-04; canonical redirect verified 2026-12-09)"
+      "maintenance_status": "active (repo pushed 2026-12-04; canonical redirect verified 2026-12-09)",
+      "availability": "always",
+      "standalone_eligible": true,
+      "npm_package": ""
     },
     {
       "id": "animata",
@@ -843,7 +882,7 @@
       "source_url": "https://animata.design/",
       "repository_url": "https://github.com/codse/animata",
       "version": "22 component categories (repo pushed 2026-12-09)",
-      "last_verified": "2026-12-09",
+      "last_verified": "2026-12-10",
       "catalogue_doc": "catalogue/animated-components.md",
       "notes": "Secondary fallback; audit contrast, keyboard focus, and reduced-motion closely per snippet.",
       "provides": "Supplemental React/Tailwind micro-interaction widgets across 22 UI directories (skeletons, hover cards, FAQs, lists)",
@@ -873,7 +912,10 @@
       "known_limitations": [
         "Inconsistent keyboard/reduced-motion rigor across snippets\u2014audit focus states and contrast manually before adopting"
       ],
-      "maintenance_status": "active (repo pushed 2026-12-09)"
+      "maintenance_status": "active (repo pushed 2026-12-09)",
+      "availability": "always",
+      "standalone_eligible": true,
+      "npm_package": ""
     },
     {
       "id": "inspira-ui",
@@ -898,7 +940,7 @@
       "source_url": "https://inspira-ui.com/",
       "repository_url": "https://github.com/unovue/inspira-ui",
       "version": "repo pushed 2026-11-27",
-      "last_verified": "2026-12-09",
+      "last_verified": "2026-12-10",
       "catalogue_doc": "catalogue/animated-components.md",
       "notes": "Primary Vue 3 / Nuxt animated component source; never pull React equivalents into Vue.",
       "provides": "Native Vue 3 / Nuxt animated cards, beams, text effects, and shaders powered by motion-v and Tailwind",
@@ -930,7 +972,10 @@
       "known_limitations": [
         "Heavy 3D/shader items pull three.js; check mobile touch guards and strip dark showcase styling"
       ],
-      "maintenance_status": "active (repo pushed 2026-11-27)"
+      "maintenance_status": "active (repo pushed 2026-11-27)",
+      "availability": "always",
+      "standalone_eligible": true,
+      "npm_package": ""
     },
     {
       "id": "svelte-animations",
@@ -954,7 +999,7 @@
       "source_url": "https://animation-svelte.vercel.app/",
       "repository_url": "https://github.com/SikandarJODD/svelte-animations",
       "version": "repo pushed 2026-03-04",
-      "last_verified": "2026-12-09",
+      "last_verified": "2026-12-10",
       "catalogue_doc": "catalogue/animated-components.md",
       "notes": "Svelte 5 Runes + Tailwind snippets; prefer Svelte's built-in transitions/spring before external libs.",
       "provides": "Svelte 5 Runes + Tailwind animated cards, docks, text effects, and reveal snippets",
@@ -985,11 +1030,14 @@
       "known_limitations": [
         "Check Svelte's built-in transitions/flip first; audit individual snippets for reduced-motion support"
       ],
-      "maintenance_status": "maintained (repo pushed 2026-03-04)"
+      "maintenance_status": "maintained (repo pushed 2026-03-04)",
+      "availability": "always",
+      "standalone_eligible": true,
+      "npm_package": ""
     },
     {
       "id": "udi-local-vault",
-      "name": "UDI Existing Component Vault & Recipes (Optional Companion Integration)",
+      "name": "Local UDI Companion Vault (UDI-Integrated Mode Only)",
       "category": "interaction-pattern",
       "frameworks": [
         "vanilla",
@@ -1003,19 +1051,19 @@
       ],
       "dependencies": [],
       "engine": "native",
-      "licence_class": "PERMISSIVE",
-      "licence_name": "Optional Companion Skill Reference",
-      "licence_url": "https://github.com/GoogleChrome/modern-web-guidance",
-      "commercial_use": true,
-      "attribution": "none",
-      "redistribution_restrictions": "Available locally when optional sibling skills (ultimate-design-intelligence, twenty-first-dev, cinematic-ui) are installed.",
+      "licence_class": "UNVERIFIED",
+      "licence_name": "Mixed Local Companion Skills (No Unified Public OSS Repository Licence)",
+      "licence_url": "",
+      "commercial_use": "conditional",
+      "attribution": "Depends on installed local companion skill",
+      "redistribution_restrictions": "Available only on machines where ultimate-design-intelligence (UDI) is legitimately installed. Never recommended in Standalone Mode.",
       "package_or_repo": "Optional sibling skills: ultimate-design-intelligence, twenty-first-dev, cinematic-ui",
-      "source_url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/dialog",
+      "source_url": "",
       "repository_url": "",
-      "version": "Portable companion reference (2026-12-09)",
-      "last_verified": "2026-12-09",
+      "version": "Local sibling bundle (checked 2026-12-10)",
+      "last_verified": "2026-12-10",
       "catalogue_doc": "catalogue/interaction-patterns.md",
-      "notes": "When UDI or sibling skills are installed: includes <dialog> Cmd+K palette, delegated CSS-var spotlight grid, WebGL2 Aurora, CodeBlockWithClipboard, and view-timeline stage.",
+      "notes": "Conditional UDI companion reference only. Never eligible in Standalone Mode or when UDI is not installed on disk.",
       "provides": "Zero-dependency local recipes when UDI / twenty-first-dev / cinematic-ui sibling skills are installed",
       "problems_solved": [
         "Reusing already-installed ecosystem scripts (Cmd+K native <dialog>, spotlight grid, reel.js) without npm installs"
@@ -1036,16 +1084,22 @@
       "accessibility_score": "high-aria",
       "install_method": "Optional local companion reference only (skip silently in standalone environments without sibling skills)",
       "licence_scopes": {
-        "package_or_code": "Local installed companion skills (terms vary by sibling skill); none required when absent",
-        "assets": "None",
+        "package_or_code": "Mixed local bundle: sibling cinematic-ui ships MIT, whereas local user-installed ultimate-design-intelligence and twenty-first-dev lack unified public OSS repository LICENSE files (downgraded to UNVERIFIED outside UDI companion use)",
+        "assets": "Local companion skill templates only",
         "templates_or_pro": "None",
         "hosted_service": "None"
       },
-      "commercial_constraints": [],
-      "known_limitations": [
-        "Not present in fresh standalone Claude Code / Codex installs unless those companion skills are also installed"
+      "commercial_constraints": [
+        "udi-installation-required",
+        "unverified-unified-oss-license"
       ],
-      "maintenance_status": "optional local companion (verified 2026-12-09)"
+      "known_limitations": [
+        "Only accessible when ultimate-design-intelligence/SKILL.md is detected or explicitly configured in UDI-Integrated Mode; excluded completely from Standalone Mode and commercial OSS assumptions"
+      ],
+      "maintenance_status": "local UDI companion only (verified 2026-12-10)",
+      "availability": "udi-companion",
+      "standalone_eligible": false,
+      "npm_package": ""
     },
     {
       "id": "hyperui",
@@ -1076,7 +1130,7 @@
       "source_url": "https://www.hyperui.dev/",
       "repository_url": "https://github.com/markmead/hyperui",
       "version": "repo pushed 2026-12-06",
-      "last_verified": "2026-12-09",
+      "last_verified": "2026-12-10",
       "catalogue_doc": "catalogue/interaction-patterns.md",
       "notes": "Framework-agnostic Tailwind v4 Marketing, Application UI, and eCommerce sections/components.",
       "provides": "Copy-paste HTML + Tailwind v4 Marketing, Application UI, and eCommerce sections/controls",
@@ -1107,7 +1161,10 @@
       "known_limitations": [
         "Tailwind v4 utility classes assumed; interactive drawers need native <dialog> or Alpine/JS wiring"
       ],
-      "maintenance_status": "active (repo pushed 2026-12-06)"
+      "maintenance_status": "active (repo pushed 2026-12-06)",
+      "availability": "always",
+      "standalone_eligible": true,
+      "npm_package": ""
     },
     {
       "id": "starlight",
@@ -1131,7 +1188,7 @@
       "source_url": "https://starlight.astro.build/",
       "repository_url": "https://github.com/withastro/starlight",
       "version": "repo pushed 2026-12-09",
-      "last_verified": "2026-12-09",
+      "last_verified": "2026-12-10",
       "catalogue_doc": "catalogue/templates.md",
       "notes": "Docs / Read-mode reference for Astro: accessible sidebar tree, Pagefind search, MDX/Markdoc, zero heavy motion.",
       "provides": "Full Astro documentation framework with accessible sidebar tree, Pagefind search, MDX, TOC, and dark mode",
@@ -1160,7 +1217,10 @@
       "known_limitations": [
         "Designed for Astro documentation (`Read` mode)\u2014do not twist into marketing hero bloat"
       ],
-      "maintenance_status": "active (repo pushed 2026-12-09)"
+      "maintenance_status": "active (repo pushed 2026-12-09)",
+      "availability": "always",
+      "standalone_eligible": true,
+      "npm_package": "@astrojs/starlight"
     },
     {
       "id": "fumadocs",
@@ -1186,7 +1246,7 @@
       "source_url": "https://fumadocs.dev/",
       "repository_url": "https://github.com/fuma-nama/fumadocs",
       "version": "repo pushed 2026-12-09",
-      "last_verified": "2026-12-09",
+      "last_verified": "2026-12-10",
       "catalogue_doc": "catalogue/templates.md",
       "notes": "Docs / Read-mode reference for Next.js App Router: structured MDX, OpenAPI tables, fast navigation.",
       "provides": "Next.js App Router MDX + OpenAPI documentation starter with search, clean reading width, and sidebar",
@@ -1215,7 +1275,10 @@
       "known_limitations": [
         "Tied to Next.js/React docs architecture (`Read` mode)"
       ],
-      "maintenance_status": "active (repo pushed 2026-12-09)"
+      "maintenance_status": "active (repo pushed 2026-12-09)",
+      "availability": "always",
+      "standalone_eligible": true,
+      "npm_package": "fumadocs-core"
     },
     {
       "id": "shadcn-admin",
@@ -1242,7 +1305,7 @@
       "source_url": "https://github.com/satnaing/shadcn-admin",
       "repository_url": "https://github.com/satnaing/shadcn-admin",
       "version": "repo pushed 2026-12-04",
-      "last_verified": "2026-12-09",
+      "last_verified": "2026-12-10",
       "catalogue_doc": "catalogue/templates.md",
       "notes": "Operate-mode structural reference (Vite + TanStack Router + RTL dir support + Cmd+K palette + tables).",
       "provides": "Vite + React + TanStack Router administrative dashboard architecture with Cmd+K palette, tables, RTL support, and auth screens",
@@ -1271,7 +1334,10 @@
       "known_limitations": [
         "Vite + React + TanStack Router stack; strip demo fake data before building real features"
       ],
-      "maintenance_status": "active (repo pushed 2026-12-04)"
+      "maintenance_status": "active (repo pushed 2026-12-04)",
+      "availability": "always",
+      "standalone_eligible": true,
+      "npm_package": ""
     },
     {
       "id": "chronicle",
@@ -1299,7 +1365,7 @@
       "source_url": "https://github.com/shadcnstore/shadcn-dashboard-landing-template",
       "repository_url": "https://github.com/shadcnstore/shadcn-dashboard-landing-template",
       "version": "repo pushed 2026-12-02",
-      "last_verified": "2026-12-09",
+      "last_verified": "2026-12-10",
       "catalogue_doc": "catalogue/templates.md",
       "notes": "Next.js + Vite SaaS Admin + Landing structural reference using Base UI and TanStack Table.",
       "provides": "Next.js + Vite Base UI multi-view SaaS landing + operational dashboard template using TanStack Table & Recharts",
@@ -1329,7 +1395,10 @@
       "known_limitations": [
         "Recharts renders SVG charts\u2014use Canvas alternatives if live data exceeds ~1k points"
       ],
-      "maintenance_status": "active (repo pushed 2026-12-02)"
+      "maintenance_status": "active (repo pushed 2026-12-02)",
+      "availability": "always",
+      "standalone_eligible": true,
+      "npm_package": ""
     },
     {
       "id": "vercel-examples",
@@ -1344,8 +1413,8 @@
       ],
       "engine": "native",
       "licence_class": "PERMISSIVE_WITH_CONDITIONS",
-      "licence_name": "Varies per starter directory (typically MIT)",
-      "licence_url": "https://github.com/vercel/examples",
+      "licence_name": "Root lowercase license.md MIT (subdirectory package/repo terms vary)",
+      "licence_url": "https://github.com/vercel/examples/blob/main/license.md",
       "commercial_use": "conditional",
       "attribution": "Inspect per-subdirectory LICENSE",
       "redistribution_restrictions": "Verify individual template directory licence & third-party integrations before copying.",
@@ -1353,7 +1422,7 @@
       "source_url": "https://vercel.com/templates",
       "repository_url": "https://github.com/vercel/examples",
       "version": "repo pushed 2026-12-08",
-      "last_verified": "2026-12-09",
+      "last_verified": "2026-12-10",
       "catalogue_doc": "catalogue/templates.md",
       "notes": "Use for Next.js Commerce, Portfolio, and SaaS architecture patterns\u2014never treat entire directory as one uniform licence.",
       "provides": "Collection of Next.js App Router reference starters (Commerce, Portfolios, Auth, SaaS)",
@@ -1373,7 +1442,7 @@
       "accessibility_score": "audit-per-snippet",
       "install_method": "Inspect target subdirectory + verify its own package.json/LICENSE",
       "licence_scopes": {
-        "package_or_code": "Mixed per-directory (root /LICENSE is 404 on GitHub on 2026-12-09); individual subdirectories typically carry MIT",
+        "package_or_code": "Root lowercase license.md is MIT (Copyright 2023 Vercel, Inc., verified HTTP 200 on 2026-12-10); individual subdirectories vary (e.g. solutions/microfrontends carries MIT package.json without subdir LICENSE; linked vercel/nextjs-portfolio-starter has spdx None)\u2014verify target folder before copying",
         "assets": "Inspect bundled images/logos per example folder",
         "templates_or_pro": "Some examples wire third-party paid SaaS backends (Shopify/Stripe/CMS)",
         "hosted_service": "Vercel deployment optional, not required"
@@ -1382,9 +1451,12 @@
         "per-repo-verification-required"
       ],
       "known_limitations": [
-        "Repository root has NO single LICENSE file (404 on 2026-12-09)\u2014must verify the exact subdirectory before copying"
+        "Root uses lowercase license.md rather than LICENSE; subdirectories vary in LICENSE files and third-party backend deps (Shopify/Stripe/CMS)\u2014audit target subdirectory explicitly"
       ],
-      "maintenance_status": "active (repo pushed 2026-12-08; per-subdir audit required)"
+      "maintenance_status": "active (repo pushed 2026-12-09; lowercase root license.md verified 2026-12-10)",
+      "availability": "always",
+      "standalone_eligible": true,
+      "npm_package": ""
     },
     {
       "id": "astro-themes",
@@ -1407,7 +1479,7 @@
       "source_url": "https://astro.build/themes/",
       "repository_url": "https://github.com/withastro",
       "version": "Directory index (checked 2026-12-09)",
-      "last_verified": "2026-12-09",
+      "last_verified": "2026-12-10",
       "catalogue_doc": "catalogue/templates.md",
       "notes": "Mark unverified themes UNVERIFIED until their specific GitHub LICENSE file is checked.",
       "provides": "Community showcase index linking external Astro starter repositories",
@@ -1426,7 +1498,7 @@
       "accessibility_score": "audit-per-snippet",
       "install_method": "Audit target theme repo LICENSE + image/font licences first",
       "licence_scopes": {
-        "package_or_code": "UNCERTAIN DIRECTORY-WIDE: mixes MIT, Apache, GPL, and paid commercial themes",
+        "package_or_code": "UNCERTAIN DIRECTORY-WIDE: verified individual OSS repos include MIT starters (withastro/starlight, satnaing/astro-paper, onwidget/astrowind), but astro.build/themes lists mixed GPL, custom, and paid themes\u2014inspect target repo LICENSE directly",
         "assets": "Bundled photos/fonts in individual themes frequently carry separate Unsplash/commercial terms",
         "templates_or_pro": "Directory mixes free OSS and paid Pro themes",
         "hosted_service": "None"
@@ -1437,7 +1509,10 @@
       "known_limitations": [
         "Never assume a theme listed on astro.build/themes is MIT without opening its actual GitHub LICENSE file"
       ],
-      "maintenance_status": "directory index (per-theme maintenance varies)"
+      "maintenance_status": "directory index (per-theme maintenance varies)",
+      "availability": "always",
+      "standalone_eligible": true,
+      "npm_package": ""
     },
     {
       "id": "21st-dev-discovery",
@@ -1462,7 +1537,7 @@
       "source_url": "https://21st.dev/",
       "repository_url": "https://github.com/serafimcloud/21st",
       "version": "Checked 2026-12-09",
-      "last_verified": "2026-12-09",
+      "last_verified": "2026-12-10",
       "catalogue_doc": "catalogue/interaction-patterns.md",
       "notes": "Optional discovery-only reference. Never wire MCP/auth; prefer MIT-local or verified catalogue repos first.",
       "provides": "Web directory & paid MCP platform indexing community React/Tailwind snippets",
@@ -1492,7 +1567,10 @@
       "known_limitations": [
         "Conflicts with zero-subscription & offline portability principles; excluded from standard lookups"
       ],
-      "maintenance_status": "proprietary hosted platform (checked 2026-12-09)"
+      "maintenance_status": "proprietary hosted platform (checked 2026-12-09)",
+      "availability": "always",
+      "standalone_eligible": true,
+      "npm_package": ""
     },
     {
       "id": "cruip-free-templates",
@@ -1517,7 +1595,7 @@
       "source_url": "https://cruip.com/free-templates/",
       "repository_url": "https://github.com/cruip/open-react-template",
       "version": "Checked 2026-12-09",
-      "last_verified": "2026-12-09",
+      "last_verified": "2026-12-10",
       "catalogue_doc": "catalogue/templates.md",
       "notes": "Excluded from approved commercial defaults due to missing repo LICENSE and GPL ambiguity.",
       "provides": "Legacy React/Next.js marketing & dashboard templates using AOS",
@@ -1546,7 +1624,10 @@
       "known_limitations": [
         "Blocked by unresolved GPL FAQ vs missing repo LICENSE conflict and older aos runtime"
       ],
-      "maintenance_status": "uncertain / flagged (checked 2026-12-09)"
+      "maintenance_status": "uncertain / flagged (checked 2026-12-09)",
+      "availability": "always",
+      "standalone_eligible": true,
+      "npm_package": ""
     },
     {
       "id": "aceternity-ui",
@@ -1571,7 +1652,7 @@
       "source_url": "https://ui.aceternity.com/",
       "repository_url": "",
       "version": "Checked 2026-12-09",
-      "last_verified": "2026-12-09",
+      "last_verified": "2026-12-10",
       "catalogue_doc": "catalogue/animated-components.md",
       "notes": "Excluded: overlaps MIT Motion Primitives and Magic UI with heavier dark-glow styling and non-OSS/paywall terms.",
       "provides": "Dark-glow Tailwind/Motion marketing snippets paired with paywalled Pro blocks",
@@ -1601,7 +1682,10 @@
       "known_limitations": [
         "Non-OSS licensing, Pro paywall, heavy visual glow bloat, duplicated by pure MIT alternatives"
       ],
-      "maintenance_status": "proprietary website (checked 2026-12-09)"
+      "maintenance_status": "proprietary website (checked 2026-12-09)",
+      "availability": "always",
+      "standalone_eligible": true,
+      "npm_package": ""
     }
   ]
 }
