@@ -62,36 +62,44 @@ function extractRecipe(filename) {
   };
 }
 
-// Local in-memory HTTP server so document.startViewTransition, IntersectionObserver & ESM imports behave in real origin
+// Local in-memory HTTP server supporting custom status & delay for PJAX/nested-URL/404 browser tests
 const routes = new Map();
 const server = createServer((req, res) => {
   const url = (req.url || '/').split('?')[0];
   if (routes.has(url)) {
-    const { body, type } = routes.get(url);
-    res.writeHead(200, { 'Content-Type': type });
-    res.end(body);
+    const entry = routes.get(url);
+    const delayMs = entry.delayMs || 0;
+    const status = entry.status || 200;
+    const send = () => {
+      res.writeHead(status, { 'Content-Type': entry.type });
+      res.end(entry.body);
+    };
+    if (delayMs > 0) setTimeout(send, delayMs);
+    else send();
     return;
   }
-  res.writeHead(404);
-  res.end('Not Found');
+  res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' });
+  res.end('<!doctype html><html><head><title>404 Not Found</title></head><body><h1>404 Not Found</h1></body></html>');
 });
 
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const { port } = server.address();
 const baseUrl = `http://127.0.0.1:${port}`;
 
-const servePage = (path, html, css, jsModule = '') => {
-  routes.set(path + '.mjs', { type: 'text/javascript; charset=utf-8', body: jsModule });
+const servePage = (path, html, css, jsModule = '', { title = 'Test', headExtra = '', status = 200, delayMs = 0 } = {}) => {
+  if (jsModule) routes.set(path + '.mjs', { type: 'text/javascript; charset=utf-8', body: jsModule });
   const doc = `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>${title}</title>
+${headExtra}
 <style>${css}</style>
 </head>
 <body>${html}</body>
 </html>`;
-  routes.set(path, { type: 'text/html; charset=utf-8', body: doc });
+  routes.set(path, { type: 'text/html; charset=utf-8', body: doc, status, delayMs });
   return `${baseUrl}${path}`;
 };
 
@@ -508,6 +516,124 @@ try {
     assert.equal(res.errorState, 'error');
     assert.equal(res.errorHidden, 'false');
     assert.equal(res.busyAfterError, null);
+  });
+
+  // T13 & T14: Route-Aware PJAX Navigation, Direct Nested URLs, Refresh, Back/Forward, Scroll/Focus Restore, Interruptions & Cleanup
+  const pjaxShellCss = `
+    body { margin: 0; font-family: system-ui, sans-serif; }
+    nav { position: sticky; top: 0; background: #fff; padding: 8px; }
+    .spacer { height: 1400px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  `;
+  const routeScript = `
+    import { mountPjaxRouter } from '/r56.mjs';
+    window.__teardownCount = 0;
+    window.__activeRafLoops = 0;
+    window.__unmountHooks = [];
+    window.__cleanPjax = mountPjaxRouter({
+      containerSelector: '#route-root',
+      announcerEl: document.getElementById('route-announcer'),
+      initRouteFn: (container) => {
+        const ac = new AbortController();
+        let running = true;
+        window.__activeRafLoops++;
+        const tick = () => { if (running) requestAnimationFrame(tick); };
+        const rafId = requestAnimationFrame(tick);
+        const btn = container?.querySelector('[data-route-ping]');
+        btn?.addEventListener('click', () => { window.__pings = (window.__pings || 0) + 1; }, { signal: ac.signal });
+        return () => {
+          running = false;
+          cancelAnimationFrame(rafId);
+          window.__activeRafLoops--;
+          window.__teardownCount++;
+          ac.abort();
+        };
+      },
+    });
+  `;
+  routes.set('/pjax-init.mjs', { type: 'text/javascript; charset=utf-8', body: routeScript });
+
+  const makeSitePage = (path, title, heading, extraBody = '', opts = {}) =>
+    servePage(
+      path,
+      `<nav aria-label="Site">
+         <a href="/site">Catalog</a>
+         <a href="/site/films/lighthouse" id="go-lighthouse">Lighthouse</a>
+         <a href="/site/slow" id="go-slow">Slow</a>
+         <a href="/site/fast" id="go-fast">Fast</a>
+         <a href="/site/broken" id="go-broken">Broken</a>
+       </nav>
+       <p id="route-announcer" class="sr-only" aria-live="polite"></p>
+       <div id="route-root">
+         <main><h1>${heading}</h1><button type="button" data-route-ping>Ping</button>${extraBody}</main>
+       </div>
+       <script type="module" src="/pjax-init.mjs"></script>`,
+      pjaxShellCss,
+      '',
+      { title, ...opts }
+    );
+
+  const siteHomeUrl = makeSitePage('/site', 'Studio — Catalog', 'Catalog', '<div class="spacer">Tall catalog</div>');
+  const siteNestedUrl = makeSitePage('/site/films/lighthouse', 'Lighthouse — Films', 'The Lighthouse');
+  makeSitePage('/site/slow', 'Slow — Films', 'Slow Film', '', { delayMs: 350 });
+  makeSitePage('/site/fast', 'Fast — Films', 'Fast Film', '', { delayMs: 10 });
+  makeSitePage('/site/broken', 'Server Error', 'Server Error', '', { status: 500 });
+
+  await runTest('Route Lifecycle: Direct nested URL, reload, true 404 & focus restoration', async (page) => {
+    await page.goto(siteNestedUrl);
+    assert.equal(await page.title(), 'Lighthouse — Films');
+    assert.equal(await page.textContent('h1'), 'The Lighthouse');
+    await page.reload();
+    assert.equal(await page.textContent('h1'), 'The Lighthouse');
+    const missing = await page.goto(`${baseUrl}/site/does-not-exist`);
+    assert.equal(missing.status(), 404);
+  });
+
+  await runTest('Route Lifecycle: PJAX swap, rAF/listener cleanup, scroll & back/forward + abort interruption + fallback', async (page) => {
+    await page.goto(siteHomeUrl);
+    await page.waitForFunction(() => window.__activeRafLoops === 1);
+    await page.evaluate(() => window.scrollTo(0, 420));
+
+    // Forward PJAX swap to nested URL
+    await page.click('#go-lighthouse');
+    await page.waitForFunction(() => location.pathname === '/site/films/lighthouse');
+    assert.equal(await page.title(), 'Lighthouse — Films');
+    assert.equal(await page.evaluate(() => document.activeElement?.tagName), 'MAIN');
+    assert.equal(await page.textContent('#route-announcer'), 'Navigated to Lighthouse — Films');
+
+    // Old route rAF & listeners disposed cleanly (active loops stays 1, teardown incremented to 1)
+    const afterSwap = await page.evaluate(() => ({
+      activeRaf: window.__activeRafLoops,
+      teardowns: window.__teardownCount,
+      scrollY: window.scrollY,
+    }));
+    assert.equal(afterSwap.activeRaf, 1);
+    assert.equal(afterSwap.teardowns, 1);
+    assert.equal(afterSwap.scrollY, 0);
+
+    // Back restores previous URL, scroll position (~420), and disposes leaving route
+    await page.goBack();
+    await page.waitForFunction(() => location.pathname === '/site' && window.__teardownCount === 2);
+    await page.waitForFunction(() => Math.abs(window.scrollY - 420) <= 5);
+    assert.equal(await page.evaluate(() => window.__activeRafLoops), 1);
+
+    // Forward returns cleanly
+    await page.goForward();
+    await page.waitForFunction(() => location.pathname === '/site/films/lighthouse' && window.__teardownCount === 3);
+
+    // Rapid click interruption: click /site/slow (350ms), immediately click /site/fast (10ms); slow fetch must abort
+    await page.click('#go-slow');
+    await page.waitForTimeout(30);
+    await page.click('#go-fast');
+    await page.waitForFunction(() => location.pathname === '/site/fast');
+    await page.waitForTimeout(420); // wait longer than slow route's 350ms to verify aborted slow fetch never overwrites fast!
+    assert.equal(await page.evaluate(() => location.pathname), '/site/fast');
+    assert.equal(await page.textContent('h1'), 'Fast Film');
+
+    // Error fallback: HTTP 500 falls back to hard document navigation cleanly
+    await page.click('#go-broken');
+    await page.waitForFunction(() => location.pathname === '/site/broken');
+    assert.equal(await page.textContent('h1'), 'Server Error');
   });
 
   await browser.close();
