@@ -1,5 +1,5 @@
 {
-  "schema_version": "2.1.0",
+  "schema_version": "2.2.0",
   "last_verified": "2026-12-10",
   "entries": [
     {
@@ -75,7 +75,8 @@
       "maintenance_status": "evergreen web standard (checked 2026-12-09)",
       "availability": "always",
       "standalone_eligible": true,
-      "npm_package": ""
+      "npm_package": "",
+      "resource_kind": "animation-engine"
     },
     {
       "id": "motion",
@@ -148,7 +149,8 @@
       "maintenance_status": "active (npm 15.0.2 verified 2026-12-09)",
       "availability": "always",
       "standalone_eligible": true,
-      "npm_package": "motion"
+      "npm_package": "motion",
+      "resource_kind": "animation-engine"
     },
     {
       "id": "gsap",
@@ -220,12 +222,13 @@
       "maintenance_status": "active (npm 3.15.1 verified 2026-12-09)",
       "availability": "always",
       "standalone_eligible": true,
-      "npm_package": "gsap"
+      "npm_package": "gsap",
+      "resource_kind": "animation-engine"
     },
     {
       "id": "auto-animate",
       "name": "AutoAnimate",
-      "category": "animation-engine",
+      "category": "utility-library",
       "frameworks": [
         "vanilla",
         "html",
@@ -282,7 +285,8 @@
       "maintenance_status": "maintained / stable (npm 0.11.0 verified 2026-12-09)",
       "availability": "always",
       "standalone_eligible": true,
-      "npm_package": "@formkit/auto-animate"
+      "npm_package": "@formkit/auto-animate",
+      "resource_kind": "utility-library"
     },
     {
       "id": "animejs",
@@ -346,12 +350,13 @@
       "maintenance_status": "active (npm 5.0.1 verified 2026-12-09)",
       "availability": "always",
       "standalone_eligible": true,
-      "npm_package": "animejs"
+      "npm_package": "animejs",
+      "resource_kind": "animation-engine"
     },
     {
       "id": "lenis",
       "name": "Lenis (Optional Smooth Scroll)",
-      "category": "animation-engine",
+      "category": "utility-library",
       "frameworks": [
         "vanilla",
         "html",
@@ -405,7 +410,8 @@
       "maintenance_status": "active (npm 1.3.30 verified 2026-12-09)",
       "availability": "always",
       "standalone_eligible": true,
-      "npm_package": "lenis"
+      "npm_package": "lenis",
+      "resource_kind": "utility-library"
     },
     {
       "id": "dotlottie",
@@ -470,7 +476,8 @@
       "maintenance_status": "active (npm 0.83.2 verified 2026-12-09)",
       "availability": "always",
       "standalone_eligible": true,
-      "npm_package": "@lottiefiles/dotlottie-web"
+      "npm_package": "@lottiefiles/dotlottie-web",
+      "resource_kind": "animation-engine"
     },
     {
       "id": "rive",
@@ -534,7 +541,8 @@
       "maintenance_status": "active (npm 2.59.0 verified 2026-12-10)",
       "availability": "always",
       "standalone_eligible": true,
-      "npm_package": "@rive-app/canvas"
+      "npm_package": "@rive-app/canvas",
+      "resource_kind": "animation-engine"
     },
     {
       "id": "motion-primitives",
@@ -602,7 +610,8 @@
       "maintenance_status": "active (repo pushed 2026-09-28; LICENCE.md HTTP 200 verified 2026-12-10)",
       "availability": "always",
       "standalone_eligible": true,
-      "npm_package": ""
+      "npm_package": "",
+      "resource_kind": "component-library"
     },
     {
       "id": "magic-ui",
@@ -664,7 +673,8 @@
       "maintenance_status": "active (repo pushed 2026-12-10)",
       "availability": "always",
       "standalone_eligible": true,
-      "npm_package": ""
+      "npm_package": "",
+      "resource_kind": "component-library"
     },
     {
       "id": "react-bits",
@@ -729,7 +739,8 @@
       "maintenance_status": "active (repo pushed 2026-12-06)",
       "availability": "always",
       "standalone_eligible": true,
-      "npm_package": ""
+      "npm_package": "",
+      "resource_kind": "component-library"
     },
     {
       "id": "animate-ui",
@@ -792,7 +803,8 @@
       "maintenance_status": "active (repo pushed 2026-12-06)",
       "availability": "always",
       "standalone_eligible": true,
-      "npm_package": ""
+      "npm_package": "",
+      "resource_kind": "component-library"
     },
     {
       "id": "origin-ui",
@@ -855,7 +867,8 @@
       "maintenance_status": "active (repo pushed 2026-12-04; canonical redirect verified 2026-12-09)",
       "availability": "always",
       "standalone_eligible": true,
-      "npm_package": ""
+      "npm_package": "",
+      "resource_kind": "component-library"
     },
     {
       "id": "animata",
@@ -915,7 +928,8 @@
       "maintenance_status": "active (repo pushed 2026-12-09)",
       "availability": "always",
       "standalone_eligible": true,
-      "npm_package": ""
+      "npm_package": "",
+      "resource_kind": "component-library"
     },
     {
       "id": "inspira-ui",
@@ -975,7 +989,8 @@
       "maintenance_status": "active (repo pushed 2026-11-27)",
       "availability": "always",
       "standalone_eligible": true,
-      "npm_package": ""
+      "npm_package": "",
+      "resource_kind": "component-library"
     },
     {
       "id": "svelte-animations",
@@ -1033,7 +1048,8 @@
       "maintenance_status": "maintained (repo pushed 2026-03-04)",
       "availability": "always",
       "standalone_eligible": true,
-      "npm_package": ""
+      "npm_package": "",
+      "resource_kind": "component-library"
     },
     {
       "id": "udi-local-vault",
@@ -1099,12 +1115,13 @@
       "maintenance_status": "local UDI companion only (verified 2026-12-10)",
       "availability": "udi-companion",
       "standalone_eligible": false,
-      "npm_package": ""
+      "npm_package": "",
+      "resource_kind": "reference-only"
     },
     {
       "id": "hyperui",
       "name": "HyperUI",
-      "category": "template",
+      "category": "section-library",
       "frameworks": [
         "vanilla",
         "html",
@@ -1132,7 +1149,7 @@
       "version": "repo pushed 2026-12-06",
       "last_verified": "2026-12-10",
       "catalogue_doc": "catalogue/interaction-patterns.md",
-      "notes": "Framework-agnostic Tailwind v4 Marketing, Application UI, and eCommerce sections/components.",
+      "notes": "Framework-agnostic Tailwind v4 section & UI control snippet library (NOT a full website starter).",
       "provides": "Copy-paste HTML + Tailwind v4 Marketing, Application UI, and eCommerce sections/controls",
       "problems_solved": [
         "Framework-agnostic structural sections and forms with zero React/Vue runtime lock-in"
@@ -1164,7 +1181,8 @@
       "maintenance_status": "active (repo pushed 2026-12-06)",
       "availability": "always",
       "standalone_eligible": true,
-      "npm_package": ""
+      "npm_package": "",
+      "resource_kind": "section-library"
     },
     {
       "id": "starlight",
@@ -1220,7 +1238,8 @@
       "maintenance_status": "active (repo pushed 2026-12-09)",
       "availability": "always",
       "standalone_eligible": true,
-      "npm_package": "@astrojs/starlight"
+      "npm_package": "@astrojs/starlight",
+      "resource_kind": "full-website-template"
     },
     {
       "id": "fumadocs",
@@ -1278,7 +1297,8 @@
       "maintenance_status": "active (repo pushed 2026-12-09)",
       "availability": "always",
       "standalone_eligible": true,
-      "npm_package": "fumadocs-core"
+      "npm_package": "fumadocs-core",
+      "resource_kind": "full-website-template"
     },
     {
       "id": "shadcn-admin",
@@ -1337,7 +1357,8 @@
       "maintenance_status": "active (repo pushed 2026-12-04)",
       "availability": "always",
       "standalone_eligible": true,
-      "npm_package": ""
+      "npm_package": "",
+      "resource_kind": "full-website-template"
     },
     {
       "id": "chronicle",
@@ -1398,7 +1419,8 @@
       "maintenance_status": "active (repo pushed 2026-12-02)",
       "availability": "always",
       "standalone_eligible": true,
-      "npm_package": ""
+      "npm_package": "",
+      "resource_kind": "full-website-template"
     },
     {
       "id": "vercel-examples",
@@ -1456,12 +1478,13 @@
       "maintenance_status": "active (repo pushed 2026-12-09; lowercase root license.md verified 2026-12-10)",
       "availability": "always",
       "standalone_eligible": true,
-      "npm_package": ""
+      "npm_package": "",
+      "resource_kind": "page-template"
     },
     {
       "id": "astro-themes",
       "name": "Astro Themes Directory (Per-Repo Verified Only)",
-      "category": "template",
+      "category": "reference-only",
       "frameworks": [
         "astro"
       ],
@@ -1481,7 +1504,7 @@
       "version": "Directory index (checked 2026-12-09)",
       "last_verified": "2026-12-10",
       "catalogue_doc": "catalogue/templates.md",
-      "notes": "Mark unverified themes UNVERIFIED until their specific GitHub LICENSE file is checked.",
+      "notes": "Reference-only showcase directory (NOT a single installable template). Audit target repo LICENSE first.",
       "provides": "Community showcase index linking external Astro starter repositories",
       "problems_solved": [
         "Discovering community Astro site structures across blogs, portfolios, and docs"
@@ -1512,7 +1535,8 @@
       "maintenance_status": "directory index (per-theme maintenance varies)",
       "availability": "always",
       "standalone_eligible": true,
-      "npm_package": ""
+      "npm_package": "",
+      "resource_kind": "reference-only"
     },
     {
       "id": "21st-dev-discovery",
@@ -1570,7 +1594,8 @@
       "maintenance_status": "proprietary hosted platform (checked 2026-12-09)",
       "availability": "always",
       "standalone_eligible": true,
-      "npm_package": ""
+      "npm_package": "",
+      "resource_kind": "reference-only"
     },
     {
       "id": "cruip-free-templates",
@@ -1627,7 +1652,8 @@
       "maintenance_status": "uncertain / flagged (checked 2026-12-09)",
       "availability": "always",
       "standalone_eligible": true,
-      "npm_package": ""
+      "npm_package": "",
+      "resource_kind": "reference-only"
     },
     {
       "id": "aceternity-ui",
@@ -1685,7 +1711,8 @@
       "maintenance_status": "proprietary website (checked 2026-12-09)",
       "availability": "always",
       "standalone_eligible": true,
-      "npm_package": ""
+      "npm_package": "",
+      "resource_kind": "reference-only"
     }
   ]
 }
