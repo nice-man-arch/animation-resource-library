@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  structural-and-cli:
+    name: Layer 1, 2 & 5 (Zero-Dep Structural, CLI & Regressions)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/validate.mjs
+      - run: node scripts/verify-catalogue.mjs --strict
+
+  browser-e2e:
+    name: Layer 3 & 4 (Extracted Recipe DOM & Browser Tests)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install
+      - run: npx playwright-core install chromium
+      - run: node tests/browser.mjs --require-browser

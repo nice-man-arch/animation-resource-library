@@ -1,0 +1,518 @@
+#!/usr/bin/env node
+// Layer 3 & Layer 4 Real DOM + Browser Execution Tests (Optional dev-only Playwright).
+// Extracts the actual HTML, CSS, and ESM JS blocks from recipes/*.md and verifies real DOM state,
+// focus management, reduced motion, cleanup, rapid interruptions, pointer/touch safety, and View Transitions.
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { createRequire } from 'node:module';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const requireBrowser = process.argv.includes('--require-browser');
+
+// Locate optional playwright / playwright-core without forcing runtime deps on skill users
+async function loadPlaywright() {
+  const candidates = [
+    process.env.PW_MODULE_PATH,
+    join(ROOT, 'node_modules', 'playwright-core', 'index.mjs'),
+    join(ROOT, 'node_modules', 'playwright', 'index.mjs'),
+  ].filter(Boolean);
+
+  for (const c of candidates) {
+    if (existsSync(c)) {
+      return import(pathToFileURL(c).href);
+    }
+  }
+  const req = createRequire(import.meta.url);
+  for (const pkg of ['playwright-core', 'playwright']) {
+    try {
+      return await import(pkg);
+    } catch {
+      try {
+        return req(pkg);
+      } catch {
+        // continue
+      }
+    }
+  }
+  return null;
+}
+
+const pw = await loadPlaywright();
+if (!pw) {
+  const msg = 'SKIPPED: Optional devDependency playwright/playwright-core not installed. Core skill remains 100% usable without it.';
+  if (requireBrowser) {
+    console.error(`ERROR: ${msg}`);
+    process.exit(1);
+  }
+  console.log(msg);
+  process.exit(0);
+}
+
+function extractRecipe(filename) {
+  const md = readFileSync(join(ROOT, 'recipes', filename), 'utf8');
+  const pull = (lang) =>
+    [...md.matchAll(new RegExp('```' + lang + '\\r?\\n([\\s\\S]*?)```', 'g'))].map((m) => m[1]);
+  return {
+    html: pull('html').join('\n'),
+    css: pull('css').join('\n'),
+    js: pull('js').join('\n'),
+  };
+}
+
+// Local in-memory HTTP server so document.startViewTransition, IntersectionObserver & ESM imports behave in real origin
+const routes = new Map();
+const server = createServer((req, res) => {
+  const url = (req.url || '/').split('?')[0];
+  if (routes.has(url)) {
+    const { body, type } = routes.get(url);
+    res.writeHead(200, { 'Content-Type': type });
+    res.end(body);
+    return;
+  }
+  res.writeHead(404);
+  res.end('Not Found');
+});
+
+await new Promise((r) => server.listen(0, '127.0.0.1', r));
+const { port } = server.address();
+const baseUrl = `http://127.0.0.1:${port}`;
+
+const servePage = (path, html, css, jsModule = '') => {
+  routes.set(path + '.mjs', { type: 'text/javascript; charset=utf-8', body: jsModule });
+  const doc = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<style>${css}</style>
+</head>
+<body>${html}</body>
+</html>`;
+  routes.set(path, { type: 'text/html; charset=utf-8', body: doc });
+  return `${baseUrl}${path}`;
+};
+
+const chromiumExec =
+  process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ||
+  (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined);
+
+const launchBrowser = async (engineName) => {
+  try {
+    if (engineName === 'chromium') {
+      return await pw.chromium.launch({
+        ...(chromiumExec ? { executablePath: chromiumExec } : {}),
+        headless: true,
+        timeout: 8000,
+      });
+    }
+    const exe = pw[engineName]?.executablePath?.();
+    if (!exe || !existsSync(exe)) {
+      return { unavailable: true, reason: `Binary not installed (${exe || 'none'})` };
+    }
+    return await pw[engineName].launch({ headless: true, timeout: 8000 });
+  } catch (err) {
+    return { unavailable: true, reason: err.message.split('\n')[0] };
+  }
+};
+
+const browserStatus = {};
+let passed = 0;
+
+try {
+  const browser = await launchBrowser('chromium');
+  if (browser.unavailable) {
+    throw new Error(`Chromium unavailable: ${browser.reason}`);
+  }
+  browserStatus.chromium = browser.version();
+
+  // Explicitly probe Firefox & WebKit rather than assuming cross-browser runs
+  for (const alt of ['firefox', 'webkit']) {
+    const probe = await launchBrowser(alt);
+    if (probe.unavailable) {
+      browserStatus[alt] = `UNAVAILABLE (${probe.reason})`;
+    } else {
+      browserStatus[alt] = probe.version();
+      await probe.close();
+    }
+  }
+
+  const runTest = async (name, fn, contextOpts = {}) => {
+    const ctx = await browser.newContext(contextOpts);
+    const page = await ctx.newPage();
+    page.setDefaultTimeout(5000);
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    try {
+      await fn(page, ctx);
+      assert.deepEqual(errors, [], `Uncaught page errors in "${name}": ${errors.join('; ')}`);
+      passed++;
+      console.log(`PASS [Chromium ${browserStatus.chromium}]: ${name}`);
+    } finally {
+      await ctx.close();
+    }
+  };
+
+  // T1: Recipe 01 Scroll Reveal + Batch Cap + Reduced Motion
+  const r1 = extractRecipe('staggered-scroll-reveals.md');
+  const url1 = servePage(
+    '/r1',
+    `<div style="height:1400px">Top</div>
+     <ul class="card-grid" data-reveal-group>${Array.from({ length: 8 }, (_, i) => `<li data-reveal>Item ${i}</li>`).join('')}</ul>
+     <div style="height:800px">Bottom</div>`,
+    `${r1.css}\n.card-grid{display:grid;gap:12px}`,
+    r1.js
+  );
+
+  await runTest('Recipe 01: Scroll reveals cap stagger <=225ms & cleanup cleanly', async (page) => {
+    await page.goto(url1);
+    const initialOp = await page.evaluate(async () => {
+      const mod = await import('/r1.mjs');
+      window.__cleanup = mod.mountBatchReveals(document);
+      return getComputedStyle(document.querySelector('[data-reveal]')).opacity;
+    });
+    assert.equal(initialOp, '0');
+    await page.evaluate(() => window.scrollTo(0, 1350));
+    await page.waitForFunction(() => document.querySelectorAll('[data-reveal].is-visible').length === 8);
+    const maxDelay = await page.evaluate(() => {
+      const delays = [...document.querySelectorAll('[data-reveal]')].map((el) => parseInt(el.style.getPropertyValue('--reveal-delay') || '0', 10));
+      window.__cleanup();
+      return Math.max(...delays);
+    });
+    assert.ok(maxDelay <= 225, `Expected capped delay <=225ms, got ${maxDelay}`);
+  });
+
+  await runTest('Recipe 01: prefers-reduced-motion keeps reveals immediately visible', async (page) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(url1);
+    const op = await page.evaluate(async () => {
+      const mod = await import('/r1.mjs');
+      mod.mountBatchReveals(document);
+      return getComputedStyle(document.querySelector('[data-reveal]')).opacity;
+    });
+    assert.equal(op, '1');
+  });
+
+  // T2: Recipe 02 Modal <dialog> + .dialog-surface safety + Escape focus restore + Popover + cleanup
+  const r2 = extractRecipe('modal-dialog-popover-transitions.md');
+  const url2 = servePage('/r2', r2.html, `${r2.css}\n.dialog-surface{min-width:260px;background:#fff}`, r2.js);
+
+  await runTest('Recipe 02: <dialog> top layer, inner surface click safety, Escape focus restore & [popover]', async (page) => {
+    await page.goto(url2);
+    await page.evaluate(async () => {
+      const { mountPanelDialog } = await import('/r2.mjs');
+      window.__cleanupDialog = mountPanelDialog(
+        document.getElementById('open-sheet'),
+        document.getElementById('detail-dialog'),
+        document.getElementById('close-sheet')
+      );
+    });
+
+    await page.click('#open-sheet');
+    assert.equal(await page.evaluate(() => document.getElementById('detail-dialog').matches('dialog[open]:modal')), true);
+
+    // Regression: clicking .dialog-surface must NOT close modal
+    await page.click('.dialog-surface', { position: { x: 10, y: 10 } });
+    assert.equal(await page.evaluate(() => document.getElementById('detail-dialog').open), true);
+
+    // Clicking backdrop coordinates (1, 1) outside centered dialog box closes modal
+    await page.mouse.click(2, 2);
+    await page.waitForFunction(() => !document.getElementById('detail-dialog').open);
+
+    // Open again & Escape restores focus cleanly to #open-sheet
+    await page.click('#open-sheet');
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.getElementById('detail-dialog').open);
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'open-sheet');
+
+    // Declarative popover
+    await page.click('[popovertarget="quick-popover"]');
+    assert.equal(await page.evaluate(() => document.getElementById('quick-popover').matches(':popover-open')), true);
+    await page.mouse.click(2, 2);
+    assert.equal(await page.evaluate(() => document.getElementById('quick-popover').matches(':popover-open')), false);
+
+    // Cleanup removes click handler
+    await page.evaluate(() => window.__cleanupDialog());
+    await page.click('#open-sheet');
+    assert.equal(await page.evaluate(() => document.getElementById('detail-dialog').open), false);
+  });
+
+  // T3: Recipe 03 Disclosure & Grid 0fr -> 1fr delayed visibility
+  const r3 = extractRecipe('expand-collapse-disclosure.md');
+  const url3 = servePage(
+    '/r3',
+    `${r3.html}
+     <button id="grid-btn" type="button" aria-expanded="false">Toggle</button>
+     <div id="grid-panel" class="grid-collapse" data-open="false"><div class="grid-collapse-inner"><p>Panel Body</p></div></div>`,
+    r3.css
+  );
+  await runTest('Recipe 03: Native <details> keyboard toggle + Grid 0fr visibility behavior', async (page) => {
+    await page.goto(url3);
+    await page.focus('summary');
+    await page.keyboard.press('Enter');
+    assert.equal(await page.evaluate(() => document.querySelector('details').open), true);
+
+    const closedVis = await page.evaluate(() => getComputedStyle(document.querySelector('.grid-collapse-inner')).visibility);
+    assert.equal(closedVis, 'hidden');
+
+    await page.evaluate(() => {
+      document.getElementById('grid-panel').dataset.open = 'true';
+    });
+    await page.waitForFunction(() => parseFloat(getComputedStyle(document.getElementById('grid-panel')).height) > 5);
+    const openVis = await page.evaluate(() => getComputedStyle(document.querySelector('.grid-collapse-inner')).visibility);
+    assert.equal(openVis, 'visible');
+  });
+
+  // T4: Recipe 04 FLIP rapid interruptible reorder + reduced-motion zero-WAAPI
+  const r4 = extractRecipe('layout-list-reordering.md');
+  const url4 = servePage(
+    '/r4',
+    `<ul id="list" style="display:flex;gap:8px;list-style:none;padding:0">
+      <li id="a">A</li><li id="b">B</li><li id="c">C</li><li id="d">D</li>
+    </ul>`,
+    'li{padding:8px 12px;border:1px solid #333}',
+    r4.js
+  );
+  await runTest('Recipe 04: FLIP reorder handles rapid back-to-back calls without stacked running anims', async (page) => {
+    await page.goto(url4);
+    const res = await page.evaluate(async () => {
+      const { reorderWithFlip } = await import('/r4.mjs');
+      const list = document.getElementById('list');
+      const reverse = () => [...list.children].reverse().forEach((n) => list.appendChild(n));
+      reorderWithFlip(list, reverse);
+      const firstCount = document.getElementById('a').getAnimations().length;
+      const firstAnim = document.getElementById('a').getAnimations()[0];
+      // Advance ~40ms mid-flight, then sort to a distinct order so dx != 0
+      await new Promise((r) => setTimeout(r, 40));
+      const rotate = () => list.appendChild(list.firstElementChild);
+      reorderWithFlip(list, rotate);
+      const afterSecondCancelState = firstAnim ? firstAnim.playState : 'none';
+      const activeCount = document.getElementById('a').getAnimations().length;
+      return { firstCount, afterSecondCancelState, activeCount };
+    });
+    assert.ok(res.firstCount >= 1);
+    assert.notEqual(res.afterSecondCancelState, 'running');
+    assert.equal(res.activeCount, 1);
+  });
+
+  // T5 & T6: Recipe 05 & 06 View Transitions + rapid interrupt + fallback + cleanup
+  const r5 = extractRecipe('page-transitions.md');
+  const r6 = extractRecipe('shared-element-transitions.md');
+  const url56 = servePage(
+    '/r56',
+    `<div id="route">Home</div>
+     <div id="grid"><img id="thumb" width="80" height="60" style="display:block;background:#ccc"></div>
+     <div id="detail" hidden><img id="hero" width="240" height="180" style="display:block;background:#ccc"></div>`,
+    `${r5.css}\n${r6.css}`,
+    `${r5.js}\n${r6.js}`
+  );
+  await runTest('Recipe 05 & 06: View Transition shared morph cleans up viewTransitionName on rapid clicks & fallback', async (page) => {
+    await page.goto(url56);
+    const res = await page.evaluate(async () => {
+      const { navigateWithTransition, runSharedElementMorph } = await import('/r56.mjs');
+      await navigateWithTransition(() => { document.getElementById('route').textContent = 'About'; });
+      // Rapid back-to-back open & close calls
+      const p1 = runSharedElementMorph(
+        () => document.getElementById('thumb'),
+        () => { document.getElementById('grid').hidden = true; document.getElementById('detail').hidden = false; return document.getElementById('hero'); }
+      );
+      const p2 = runSharedElementMorph(
+        () => document.getElementById('hero'),
+        () => { document.getElementById('detail').hidden = true; document.getElementById('grid').hidden = false; return document.getElementById('thumb'); }
+      );
+      await Promise.all([p1, p2]);
+      const thumbVtn = document.getElementById('thumb').style.viewTransitionName;
+      const heroVtn = document.getElementById('hero').style.viewTransitionName;
+      // Verify fallback path when startViewTransition is absent
+      delete document.startViewTransition;
+      await navigateWithTransition(() => { document.getElementById('route').textContent = 'Fallback'; });
+      return { thumbVtn, heroVtn, route: document.getElementById('route').textContent };
+    });
+    assert.equal(res.thumbVtn, '');
+    assert.equal(res.heroVtn, '');
+    assert.equal(res.route, 'Fallback');
+  });
+
+  // T7 & T8: Recipe 07 scroll/overflow:clip + Recipe 08 sticky sentinel, drawer & teardown
+  const r7 = extractRecipe('scroll-parallax-storytelling.md');
+  const r8 = extractRecipe('navigation-active-indicators.md');
+  const url78 = servePage(
+    '/r78',
+    `${r8.html}
+     <div class="tablist" role="tablist"><button role="tab" aria-selected="true">One</button><span class="tab-pill"></span></div>
+     <div class="reading-progress"></div>
+     <section class="story-band" style="height:1600px"><div style="position:sticky;top:20px" id="pin">Pin</div></section>`,
+    `${r7.css}\n${r8.css}\n.site-header{position:sticky;top:0;height:48px;background:#fff}`,
+    r8.js
+  );
+  await runTest('Recipe 07 & 08: overflow:clip sticky, IO sentinel header, drawer aria sync, & cleanup', async (page) => {
+    await page.goto(url78);
+    await page.evaluate(async () => {
+      const { mountNavAndDrawer } = await import('/r78.mjs');
+      window.__cleanNav = mountNavAndDrawer({
+        sentinel: document.getElementById('top-sentinel'),
+        header: document.getElementById('site-header'),
+        drawer: document.getElementById('mobile-nav'),
+        openBtn: document.getElementById('open-menu'),
+        closeBtn: document.getElementById('close-menu'),
+      });
+    });
+
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.tablist')).isolation), 'isolate');
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.story-band')).overflow), 'clip');
+
+    await page.evaluate(() => window.scrollTo(0, 300));
+    await page.waitForFunction(() => document.getElementById('site-header').classList.contains('is-stuck'));
+
+    await page.click('#open-menu');
+    assert.equal(await page.evaluate(() => document.getElementById('open-menu').getAttribute('aria-expanded')), 'true');
+    await page.click('#close-menu');
+    await page.waitForFunction(() => document.getElementById('open-menu').getAttribute('aria-expanded') === 'false');
+
+    await page.evaluate(() => window.__cleanNav());
+    await page.click('#open-menu');
+    assert.equal(await page.evaluate(() => document.getElementById('mobile-nav').open), false);
+  });
+
+  // T9: Recipe 09 Typography word split ARIA, double call idempotency & restore
+  const r9 = extractRecipe('text-typography-choreography.md');
+  const url9 = servePage('/r9', r9.html, r9.css, r9.js);
+  await runTest('Recipe 09: splitWordsSafely ARIA label, idempotency & cleanup restore', async (page) => {
+    await page.goto(url9);
+    const res = await page.evaluate(async () => {
+      const { splitWordsSafely } = await import('/r9.mjs');
+      const h1 = document.querySelector('[data-split-words]');
+      const clean = splitWordsSafely(h1);
+      splitWordsSafely(h1); // idempotent check
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const aria = h1.getAttribute('aria-label');
+      const masks = h1.querySelectorAll('.word-mask').length;
+      const hiddenAll = [...h1.querySelectorAll('.word-mask')].every((m) => m.getAttribute('aria-hidden') === 'true');
+      const visibleCount = h1.querySelectorAll('.word-inner.is-visible').length;
+      clean();
+      return { aria, masks, hiddenAll, visibleCount, restored: h1.textContent };
+    });
+    assert.equal(res.aria, 'Crafted motion systems.');
+    assert.equal(res.masks, 3);
+    assert.equal(res.hiddenAll, true);
+    assert.equal(res.visibleCount, 3);
+    assert.equal(res.restored, 'Crafted motion systems.');
+  });
+
+  // T10 & T11: Recipe 10 pointer spotlight + Recipe 11 drag rail + AbortController teardown
+  const r10 = extractRecipe('card-image-interactions.md');
+  const r11 = extractRecipe('pointer-drag-gestures.md');
+  const url1011 = servePage(
+    '/r1011',
+    `<div id="grid"><article class="media-card" style="width:240px;height:180px">Card</article></div>
+     ${r11.html}`,
+    `${r10.css}\n${r11.css}\n.snap-rail{width:320px}`,
+    `${r10.js}\n${r11.js}`
+  );
+  await runTest('Recipe 10 & 11: Fine pointer highlight, touch-safe drag rail, & AbortController teardown', async (page) => {
+    await page.goto(url1011);
+    const cardTarget = await page.evaluate(async () => {
+      const { mountPointerHighlight } = await import('/r1011.mjs');
+      window.__cleanCard = mountPointerHighlight(document.getElementById('grid'));
+      return true;
+    });
+    assert.equal(cardTarget, true);
+    await page.mouse.move(80, 70);
+    await page.waitForFunction(() => document.querySelector('.media-card').style.getPropertyValue('--mx').endsWith('px'));
+
+    const res = await page.evaluate(async () => {
+      window.__cleanCard();
+      const { mountDragRail } = await import('/r1011.mjs');
+      const rail = document.querySelector('.snap-rail');
+      const prev = document.querySelector('[data-rail-prev]');
+      const next = document.querySelector('[data-rail-next]');
+      const cleanRail = mountDragRail(rail, prev, next);
+
+      const touchAction = getComputedStyle(rail).touchAction;
+      rail.style.scrollBehavior = 'auto';
+      next.click();
+      const scrolledAfterClick = rail.scrollLeft;
+
+      // Synthetic touch pointerdown must NOT set mouse drag capture
+      let leakedTouchDrag = false;
+      rail.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', clientX: 200 }));
+      rail.dispatchEvent(new PointerEvent('pointermove', { pointerType: 'touch', clientX: 50 }));
+      if (rail.scrollLeft !== scrolledAfterClick) leakedTouchDrag = true;
+
+      cleanRail();
+      prev.click();
+      const scrolledAfterCleanup = rail.scrollLeft;
+
+      return { touchAction, scrolledAfterClick, leakedTouchDrag, scrolledAfterCleanup };
+    });
+    assert.equal(res.touchAction, 'pan-y pinch-zoom');
+    assert.ok(res.scrolledAfterClick > 0);
+    assert.equal(res.leakedTouchDrag, false);
+    assert.equal(res.scrolledAfterCleanup, res.scrolledAfterClick);
+  });
+
+  // T12: Recipe 12 Async button width lock, ARIA name safety & rejection recovery
+  const r12 = extractRecipe('microinteractions-loading-feedback.md');
+  const url12 = servePage('/r12', r12.html, r12.css, r12.js);
+  await runTest('Recipe 12: Async button preserves width, ARIA visibility, & recovers from rejection', async (page) => {
+    await page.goto(url12);
+    const res = await page.evaluate(async () => {
+      const { runAsyncAction } = await import('/r12.mjs');
+      const btn = document.querySelector('.async-btn');
+      const status = document.getElementById('save-status');
+      const wIdle = btn.getBoundingClientRect().width;
+
+      let resolveTask;
+      const pending = runAsyncAction(btn, () => new Promise((r) => { resolveTask = r; }), status, 50);
+      const loadingBusy = btn.getAttribute('aria-busy');
+      const loadingState = btn.dataset.state;
+      const wLoading = btn.getBoundingClientRect().width;
+      const labelHiddenDuringLoad = btn.querySelector('.btn-label').getAttribute('aria-hidden');
+
+      resolveTask();
+      await pending;
+      const doneState = btn.dataset.state;
+      const doneHidden = btn.querySelector('.btn-done').getAttribute('aria-hidden');
+      const wDone = btn.getBoundingClientRect().width;
+
+      // Rejecting promise transitions to error (never frozen in loading!)
+      let errCaught = false;
+      try {
+        await runAsyncAction(btn, () => Promise.reject(new Error('network')), status);
+      } catch {
+        errCaught = true;
+      }
+      return {
+        wDiffLoad: Math.abs(wLoading - wIdle),
+        wDiffDone: Math.abs(wDone - wIdle),
+        loadingBusy,
+        loadingState,
+        labelHiddenDuringLoad,
+        doneState,
+        doneHidden,
+        errCaught,
+        errorState: btn.dataset.state,
+        errorHidden: btn.querySelector('.btn-error').getAttribute('aria-hidden'),
+        busyAfterError: btn.getAttribute('aria-busy'),
+      };
+    });
+    assert.ok(res.wDiffLoad <= 0.5 && res.wDiffDone <= 0.5, 'Button shifted width across states');
+    assert.equal(res.loadingBusy, 'true');
+    assert.equal(res.loadingState, 'loading');
+    assert.equal(res.labelHiddenDuringLoad, 'true');
+    assert.equal(res.doneState, 'done');
+    assert.equal(res.doneHidden, 'false');
+    assert.equal(res.errCaught, true);
+    assert.equal(res.errorState, 'error');
+    assert.equal(res.errorHidden, 'false');
+    assert.equal(res.busyAfterError, null);
+  });
+
+  await browser.close();
+  console.log('\nBrowser Coverage:', JSON.stringify(browserStatus));
+  console.log(`ALL ${passed} LAYER 3/4 BROWSER SUITES PASSED.`);
+} finally {
+  server.close();
+}
