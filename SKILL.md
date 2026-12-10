@@ -1,46 +1,45 @@
 ---
 name: animation-resource-library
 description: >-
-  Animation engineering playbook and licence-verified implementation catalogue covering decision
-  reasoning, 12 multi-framework CSS/WAAPI/JS recipes, and curated libraries across React, Next.js,
-  Vite, Astro, Vue, Svelte, and Vanilla HTML/CSS/JS. Works standalone or subordinate to Ultimate
-  Design Intelligence (UDI). Use when designing motion behavior or filling verified library gaps.
+  Website design architecture, animation engineering playbook, and licence-audited resource
+  catalogue across Vanilla HTML/CSS/JS, Astro, React, Next.js, Vite, Vue, and Svelte. Covers
+  site routing architecture, design reference analysis, art/asset direction, 12 verified motion
+  recipes, and whole-site QA. Works standalone or subordinate to Ultimate Design Intelligence (UDI).
 ---
 
 # Animation & Resource Library
 
-Offline-first animation engineering skill across React, Next.js, Vite, Astro, Vue, Svelte, and Vanilla HTML/CSS/JS. Requires zero MCP servers, API keys, or paid subscriptions.
+Offline-first website architecture & animation engineering skill across React, Next.js, Vite, Astro, Vue, Svelte, and Vanilla HTML/CSS/JS. Zero paid services, API keys, or MCPs required.
 
 ## 1. Operating Modes
 
-- **Standalone Mode *(Default when UDI is absent)*:** Operates independently without `DESIGN.md` or companion skills. Infers stack, dependencies, and interaction needs from the workspace; chooses restrained motion without forcing visual styling; never accesses local UDI companion vaults.
-- **UDI-Integrated Mode *(Only when UDI is installed)*:** UDI stays sole Design Director owning `DESIGN.md`, Animation Level (`0–4`), colours, and typography. Pass `--mode udi` only when UDI is active; never run a competing design interview.
-- **Shared Rules:** Prefer native CSS/WAAPI and local recipes first (`0` extra deps when native suffices), strip upstream demo glow/palettes, preserve exact third-party licences, and test reduced motion, keyboard focus, and touch safety.
+- **Standalone Mode *(Default when UDI is absent)*:** Operates independently without `DESIGN.md` or companion skills. Derives UX, route structure, asset direction, and restrained motion from the project; strictly excludes local UDI companion vaults (`--mode standalone`).
+- **UDI-Integrated Mode *(Only when UDI is installed)*:** UDI remains sole Design Director owning `DESIGN.md`, Animation Level (`0–4`), palette, typography, and approvals. Never launch a competing design interview or Decision Register.
+- **Core Discipline:** Build the simplest coherent site the task deserves (from single-document pages to PJAX/hybrid routes), check native CSS/WAAPI and local recipes first (`0` extra deps when native suffices), preserve third-party licences, and test real browser behaviour.
 
-## 2. Three-Stage Decision, Recipe & Lookup Workflow
-Load only what the active task needs:
+## 2. Three-Stage Workflow *(Load Only What Active Work Needs)*
 
-1. **Stage 1 — Decision & Recipe First:**
-   - Apply [references/decision-framework.md](references/decision-framework.md) (what moves cleanly, trigger, purpose, finite vs continuous/scrubbed, native vs engine, coarse-pointer mobile safety, reduced motion, no-JS SSR visibility).
-   - Consult [recipes/INDEX.md](recipes/INDEX.md) and read **only** the matching recipe (`recipes/*.md`) before considering external libraries.
-2. **Stage 2 — Strict Catalogue Lookup *(Only When a Gap Remains)*:**
-   - Run `node <skill-dir>/scripts/lookup.mjs --framework <react|nextjs|vite|astro|vue|svelte|vanilla> --interaction <type> --perf <zero-runtime|lightweight|moderate|heavy-webgl-risk> --commercial-use <standard|saas-resell-ui|no-code-builder> --mode <auto|standalone|udi> [--deps <pkgs>] [--a11y-strict] [--permissive-only]` (run `--help` for all options/enums; invalid flags exit `1`).
-   - **No-Node Fallback:** Filter [catalogue/index.json](catalogue/index.json) manually: verify `standalone_eligible !== false` unless in UDI mode, exclude `EXCLUDED`, `UNVERIFIED`, `PAID_FEATURE_REQUIRED`, and `discovery-only`, check `commercial_constraints`, and load only the matching `catalogue/*.md` sheet (max `3` candidates).
-3. **Stage 3 — Source Audit & Browser Check:**
-   - Inspect upstream source and exact `licence_url` before copying; stick to one primary JS engine; test keyboard focus, touch scrolling, and `prefers-reduced-motion`.
+1. **Architecture, Direction & Decision *(Load Relevant Guides Only)*:**
+   - **Whole site / multi-page experience:** Consult [site-experience-architecture.md](references/site-experience-architecture.md) (URLs, MPA `@view-transition` vs PJAX/SPA, route memory cleanup), [asset-direction.md](references/asset-direction.md), and [whole-site-quality-assessment.md](references/whole-site-quality-assessment.md); inspect [design-reference-sources.md](references/design-reference-sources.md) + [reference-analysis-framework.md](references/reference-analysis-framework.md) only when reference study helps.
+   - **Motion & UI interaction:** Apply [decision-framework.md](references/decision-framework.md), then load **only** the matching recipe via [recipes/INDEX.md](recipes/INDEX.md).
+2. **Strict Catalogue Lookup *(Only When Native APIs & Recipes Leave a Gap)*:**
+   - Run `node <skill-dir>/scripts/lookup.mjs --framework <react|nextjs|vite|astro|vue|svelte|vanilla> --interaction <type> [--category <cat>] [--resource-kind <kind>] --perf <zero-runtime|lightweight|moderate|heavy-webgl-risk> --commercial-use <standard|saas-resell-ui|no-code-builder> --mode <auto|standalone|udi> [--deps <pkgs>] [--a11y-strict] [--permissive-only]` (run `--help` for full CLI enums/examples; invalid arguments exit `1`).
+   - **No-Node Fallback:** Filter [catalogue/index.json](catalogue/index.json) directly (`standalone_eligible !== false` outside UDI mode; exclude `EXCLUDED`, `UNVERIFIED`, `PAID_FEATURE_REQUIRED`, and `discovery-only`), verify `resource_kind` + `commercial_constraints`, and load only the single matching `catalogue/*.md` sheet (max `3` candidates).
+3. **Audit & Verification:** Inspect upstream code/licence, clean up route observers/timers/WebGL, test keyboard focus, touch (`pointer: coarse`), and `prefers-reduced-motion`.
 
-## 3. Selective Reference Directory
+## 3. Selective Reference Map *(Progressive Disclosure)*
 
-| File | Load When Needed |
+| File | Load Only When Needed |
 | :--- | :--- |
-| [references/decision-framework.md](references/decision-framework.md) | Choosing what moves, starting defaults vs heuristics, runtime & bug checks |
+| [references/site-experience-architecture.md](references/site-experience-architecture.md) | Routing architecture, direct URLs, PJAX vs MPA transitions, teardown & memory |
+| [references/design-reference-sources.md](references/design-reference-sources.md) | Curated galleries, product UX & typography research sources + access limits |
+| [references/reference-analysis-framework.md](references/reference-analysis-framework.md) | 10-lens study & anti-cloning adaptation methodology |
+| [references/asset-direction.md](references/asset-direction.md) | Photography, illustration, icon, 3D, audio & font provenance + art direction |
+| [references/whole-site-quality-assessment.md](references/whole-site-quality-assessment.md) | Composition (when not to use cards), narrative copy, UX & whole-site QA |
+| [references/decision-framework.md](references/decision-framework.md) | Motion mechanics, starting timing defaults vs heuristics, LLM bug prevention |
 | [recipes/INDEX.md](recipes/INDEX.md) | Routing to the single matching cross-framework recipe (`recipes/*.md`) |
-| [catalogue/index.json](catalogue/index.json) / [scripts/lookup.mjs](scripts/lookup.mjs) | Constraint-validated, ranked external lookup (`--help` for full CLI spec) |
-| [catalogue/animation-engines.md](catalogue/animation-engines.md) | Selecting a JS motion, scroll, or vector engine beyond CSS/WAAPI |
-| [catalogue/animated-components.md](catalogue/animated-components.md) | Framework-isolated component collections (React, Vue, Svelte) |
-| [catalogue/interaction-patterns.md](catalogue/interaction-patterns.md) | Optional sibling-skill integration & pattern routing |
-| [catalogue/templates.md](catalogue/templates.md) | Structural starters for docs, dashboards, or marketing (never presets) |
-| [references/framework-compatibility.md](references/framework-compatibility.md) | Stack guardrails across React, Next.js, Vite, Astro, Vue, Svelte, HTML |
+| [catalogue/index.json](catalogue/index.json) / [scripts/lookup.mjs](scripts/lookup.mjs) | Constraint-validated, taxonomy-accurate lookup (`animation-engines.md`, `animated-components.md`, `interaction-patterns.md`, `templates.md`) |
+| [references/framework-compatibility.md](references/framework-compatibility.md) | React, Next.js, Vite, Astro, Vue, Svelte & Vanilla stack guardrails |
 | [references/licensing-and-compliance.md](references/licensing-and-compliance.md) | Six licence states, scoped licence boundaries & audit notes |
-| [references/accessibility-and-performance.md](references/accessibility-and-performance.md) | Compositor boundaries, GPU/touch hygiene, keyboard & reduced-motion rules |
-| [references/future-expansion-backlog.md](references/future-expansion-backlog.md) | Out-of-scope domains deferred past v1 (icons, audio, shaders, charts) |
+| [references/accessibility-and-performance.md](references/accessibility-and-performance.md) | Compositor boundaries, GPU/touch hygiene, keyboard & reduced motion |
+| [references/future-expansion-backlog.md](references/future-expansion-backlog.md) | Out-of-scope domains (e.g., charting engines) |

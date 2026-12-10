@@ -19,11 +19,23 @@ const FW_ALIAS = {
 };
 const VALID_CATEGORIES = [
   'animation-engine',
+  'utility-library',
   'animated-component',
+  'section-library',
   'interaction-pattern',
   'template',
+  'reference-only',
   'discovery-only',
   'excluded',
+];
+const VALID_RESOURCE_KINDS = [
+  'animation-engine',
+  'utility-library',
+  'component-library',
+  'section-library',
+  'page-template',
+  'full-website-template',
+  'reference-only',
 ];
 const VALID_INTERACTIONS = [
   'reveal',
@@ -71,6 +83,7 @@ const HELP_TEXT = [
   `  --framework <name>       Canonical: ${VALID_FRAMEWORKS.join(' | ')}`,
   `                           Aliases:   ${Object.entries(FW_ALIAS).map(([k, v]) => `${k}->${v}`).join(', ')}`,
   `  --category <name>        ${VALID_CATEGORIES.join(' | ')}`,
+  `  --resource-kind <kind>   ${VALID_RESOURCE_KINDS.join(' | ')}`,
   `  --interaction <type>     ${VALID_INTERACTIONS.join(' | ')}`,
   `  --engine <name>          ${VALID_ENGINES.join(' | ')}`,
   `  --complexity <level>     ${VALID_COMPLEXITIES.join(' | ')}`,
@@ -122,6 +135,7 @@ if (rawArgs.includes('-h') || rawArgs.includes('--help')) {
 const VALUE_FLAGS = new Set([
   'framework',
   'category',
+  'resource-kind',
   'interaction',
   'engine',
   'complexity',
@@ -234,6 +248,7 @@ if (rawFwInput !== null) {
 }
 
 const cat = checkEnum('category', parsed.get('category'), VALID_CATEGORIES);
+const resourceKind = checkEnum('resource-kind', parsed.get('resource-kind'), VALID_RESOURCE_KINDS);
 const rawInteraction = checkEnum('interaction', parsed.get('interaction'), VALID_INTERACTIONS);
 const interactionForCatalogue = rawInteraction === 'disclosure' ? 'accordion' : rawInteraction;
 const engineFilter = checkEnum('engine', parsed.get('engine'), VALID_ENGINES);
@@ -370,7 +385,11 @@ const nativeSufficient = Boolean(
     NATIVE_SOLVED.has(rawInteraction) &&
     (!complexity || complexity === 'native' || complexity === 'low') &&
     cat !== 'template' &&
-    cat !== 'animated-component'
+    cat !== 'section-library' &&
+    cat !== 'animated-component' &&
+    !resourceKind?.includes('template') &&
+    resourceKind !== 'section-library' &&
+    resourceKind !== 'component-library'
 );
 
 const hasMotionDep = existingDeps.some((d) => d === 'motion' || d === 'framer-motion' || d === 'motion-v');
@@ -391,6 +410,7 @@ let filtered = index.entries.filter((e) => {
   if (!includeDiscovery && e.category === 'discovery-only') return false;
   if (fw && !e.frameworks.includes(fw) && (!rawFwInput || !e.frameworks.includes(rawFwInput))) return false;
   if (cat && e.category !== cat) return false;
+  if (resourceKind && e.resource_kind !== resourceKind) return false;
   if (engineFilter && e.engine !== engineFilter) return false;
   if (licence && e.licence_class !== licence) return false;
   if (permissiveOnly && e.licence_class !== 'PERMISSIVE') return false;
@@ -472,7 +492,7 @@ if (asJson) {
   const hint = totalMatched > limit && !cat ? ' · narrow with --category animation-engine|animated-component|interaction-pattern|template' : '';
   console.log(`Matches: ${totalMatched} (returning top ${results.length}, max 3${hint})`);
   for (const r of results) {
-    console.log(`\n- [${r.id}] ${r.name} (${r.category} | complexity=${r.complexity} | perf=${r.performance_profile} | a11y=${r.accessibility_score})`);
+    console.log(`\n- [${r.id}] ${r.name} (${r.category} | kind=${r.resource_kind} | complexity=${r.complexity} | perf=${r.performance_profile} | a11y=${r.accessibility_score})`);
     console.log(`  Provides: ${r.provides}`);
     console.log(`  Frameworks: ${r.frameworks.join(', ')} | Engine: ${r.engine} | Install: ${r.install_method}`);
     console.log(`  Licence: ${r.licence_class} (${r.licence_name}) | File: ${r.licence_url || 'N/A (local companion only)'}`);

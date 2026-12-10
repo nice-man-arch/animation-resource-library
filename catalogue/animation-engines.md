@@ -7,7 +7,9 @@
 - **References:** Native browser CSS/WAAPI specifications and optional sibling skill `modern-web-guidance` *(when installed: `guides/ui-behaviors/` for `animate-element-entry-exit`, `same-document-transitions`, `physics-based-easing`, `line-drawing-animation`)*.
 - **Truth Check:** Not all CSS properties run off-main-thread—`width`, `height`, `interpolate-size` (`block-size: auto`), `box-shadow`, and color shifts trigger layout/paint; `transform` and `opacity` avoid layout reflow.
 
-## 2. Primary General-Purpose Engines
+## 2. Primary General-Purpose Engines & Narrow-Scope Utilities
+
+*(In `catalogue/index.json`, `AutoAnimate` and `Lenis` carry `category: "utility-library"` rather than `animation-engine` so full-engine lookups stay cleanly separated.)*
 
 | Engine | Best Fit | Licence & Provenance | Implementation Guardrails |
 | :--- | :--- | :--- | :--- |

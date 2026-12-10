@@ -1,13 +1,14 @@
 {
   "name": "animation-resource-library",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "private": true,
   "type": "module",
-  "description": "Offline-first animation engineering playbook, cross-framework recipes, and licence-audited resource catalogue.",
+  "description": "Offline-first website design architecture, animation engineering playbook, cross-framework recipes, and licence-audited resource catalogue.",
   "license": "MIT",
   "scripts": {
     "test": "node tests/validate.mjs",
     "test:browser": "node tests/browser.mjs --require-browser",
+    "test:sites": "node tests/whole-site.mjs --require-browser",
     "verify:catalogue": "node scripts/verify-catalogue.mjs"
   },
   "devDependencies": {

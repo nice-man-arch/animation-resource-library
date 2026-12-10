@@ -29,3 +29,4 @@ jobs:
       - run: npm install
       - run: npx playwright-core install chromium
       - run: node tests/browser.mjs --require-browser
+      - run: node tests/whole-site.mjs --require-browser
