@@ -33,6 +33,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - run: npm install
+      - run: npx playwright-core install --with-deps chromium
       - run: npm --prefix tests/framework-fixtures install
       - run: node scripts/check-test-manifest.mjs frameworks --require-compilers
 
@@ -78,7 +80,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - run: npm install
