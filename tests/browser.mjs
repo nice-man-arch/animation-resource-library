@@ -3,7 +3,7 @@
 // Extracts the actual HTML, CSS, and ESM JS blocks from recipes/*.md and verifies real DOM state,
 // focus management, reduced motion, cleanup, rapid interruptions, pointer/touch safety, and View Transitions.
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
@@ -11,6 +11,10 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const requireBrowser = process.argv.includes('--require-browser');
+const asJson = process.argv.includes('--json');
+const artIdx = process.argv.indexOf('--artifact-dir');
+const artifactDir = artIdx !== -1 && process.argv[artIdx + 1] ? resolve(process.cwd(), process.argv[artIdx + 1]) : null;
+if (artifactDir) mkdirSync(artifactDir, { recursive: true });
 
 const VALID_BROWSERS = new Set(['chromium', 'firefox', 'webkit']);
 let targetBrowser = (process.env.ARL_BROWSER || 'chromium').toLowerCase();
@@ -60,10 +64,12 @@ const pw = await loadPlaywright();
 if (!pw) {
   const msg = 'SKIPPED: Optional devDependency playwright/playwright-core not installed. Core skill remains 100% usable without it.';
   if (requireBrowser) {
-    console.error(`ERROR: ${msg}`);
+    if (asJson) console.log(JSON.stringify({ suite: 'browser', browser: targetBrowser, passed: 0, failed: 1, skipped: 0, executed: 0, skippedReasons: [], error: msg }, null, 2));
+    else console.error(`ERROR: ${msg}`);
     process.exit(1);
   }
-  console.log(msg);
+  if (asJson) console.log(JSON.stringify({ suite: 'browser', browser: targetBrowser, passed: 0, failed: 0, skipped: 1, executed: 0, skippedReasons: [msg] }, null, 2));
+  else console.log(msg);
   process.exit(0);
 }
 
@@ -145,14 +151,20 @@ const launchBrowser = async (engineName) => {
 
 const browserStatus = {};
 let passed = 0;
+let failed = 0;
+const testResults = [];
 
 try {
   const browser = await launchBrowser(targetBrowser);
   if (browser.unavailable) {
     if (requireBrowser) {
-      throw new Error(`Requested browser "${targetBrowser}" unavailable: ${browser.reason}`);
+      const msg = `Requested browser "${targetBrowser}" unavailable: ${browser.reason}`;
+      if (asJson) console.log(JSON.stringify({ suite: 'browser', browser: targetBrowser, passed: 0, failed: 1, skipped: 0, executed: 0, skippedReasons: [], error: msg }, null, 2));
+      throw new Error(msg);
     }
-    console.log(`SKIPPED: Requested browser "${targetBrowser}" unavailable (${browser.reason}).`);
+    const skipMsg = `SKIPPED: Requested browser "${targetBrowser}" unavailable (${browser.reason}).`;
+    if (asJson) console.log(JSON.stringify({ suite: 'browser', browser: targetBrowser, passed: 0, failed: 0, skipped: 1, executed: 0, skippedReasons: [skipMsg] }, null, 2));
+    else console.log(skipMsg);
     server.close();
     process.exit(0);
   }
@@ -175,12 +187,23 @@ try {
     const page = await ctx.newPage();
     page.setDefaultTimeout(5000);
     const errors = [];
+    const consoleErrors = [];
     page.on('pageerror', (e) => errors.push(e.message));
+    page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()); });
     try {
       await fn(page, ctx);
       assert.deepEqual(errors, [], `Uncaught page errors in "${name}": ${errors.join('; ')}`);
       passed++;
-      console.log(`PASS [${targetBrowser} ${browserStatus[targetBrowser]}]: ${name}`);
+      testResults.push({ name, status: 'PASS' });
+      if (!asJson) console.log(`PASS [${targetBrowser} ${browserStatus[targetBrowser]}]: ${name}`);
+    } catch (err) {
+      failed++;
+      testResults.push({ name, status: 'FAIL', error: err.message, pageErrors: errors, consoleErrors });
+      if (artifactDir) {
+        const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 48);
+        await page.screenshot({ path: join(artifactDir, `fail-${slug}.png`) }).catch(() => {});
+      }
+      if (!asJson) console.error(`FAIL [${targetBrowser}]: ${name} -> ${err.message}`);
     } finally {
       await ctx.close();
     }
@@ -782,8 +805,26 @@ try {
   });
 
   await browser.close();
-  console.log('\nBrowser Coverage:', JSON.stringify(browserStatus));
-  console.log(`ALL ${passed} LAYER 3/4 BROWSER SUITES PASSED.`);
+  const summary = {
+    suite: 'browser',
+    browser: targetBrowser,
+    version: browserStatus[targetBrowser],
+    passed,
+    failed,
+    skipped: 0,
+    executed: passed + failed,
+    skippedReasons: [],
+    capabilities: browserStatus.capabilities,
+    results: testResults,
+  };
+  if (artifactDir) writeFileSync(join(artifactDir, 'summary.json'), JSON.stringify(summary, null, 2));
+  if (asJson) {
+    console.log(JSON.stringify(summary, null, 2));
+  } else {
+    console.log('\nBrowser Coverage:', JSON.stringify(browserStatus));
+    console.log(`ALL ${passed} LAYER 3/4 BROWSER SUITES PASSED (failed=${failed}, skipped=0).`);
+  }
+  if (failed > 0) process.exit(1);
 } finally {
   server.close();
 }

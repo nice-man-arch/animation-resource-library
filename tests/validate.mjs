@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const LOOKUP = join(ROOT, 'scripts', 'lookup.mjs');
+const asJson = process.argv.includes('--json');
 
 const runLookupRaw = (args, cwd = ROOT) =>
   spawnSync('node', [LOOKUP, ...args], { cwd, encoding: 'utf8' });
@@ -22,26 +23,42 @@ const runLookupJson = (args, cwd = ROOT) => {
 };
 
 let passed = 0;
+let failed = 0;
+const testResults = [];
 const test = (name, fn) => {
-  fn();
-  passed++;
-  console.log(`PASS: ${name}`);
+  try {
+    fn();
+    passed++;
+    testResults.push({ name, status: 'PASS' });
+    if (!asJson) console.log(`PASS: ${name}`);
+  } catch (err) {
+    failed++;
+    testResults.push({ name, status: 'FAIL', error: err.message });
+    if (!asJson) console.error(`FAIL: ${name} -> ${err.message}`);
+  }
 };
 
 // =====================================================================
 // LAYER 1: STRUCTURAL, SCHEMA, RECIPE & DESIGN INTELLIGENCE DOCS TESTS
 // =====================================================================
-test('[Layer 1] SKILL.md valid YAML frontmatter, line budget <= 65, & progressive modules mapped', () => {
+test('[Layer 1] SKILL.md valid YAML frontmatter, version sync, line budget <= 65, & progressive modules mapped', () => {
+  const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
+  const idx = JSON.parse(readFileSync(join(ROOT, 'catalogue', 'index.json'), 'utf8'));
   const skill = readFileSync(join(ROOT, 'SKILL.md'), 'utf8');
   const lines = skill.split(/\r?\n/);
   assert.ok(lines.length <= 65, `SKILL.md has ${lines.length} lines (>65)`);
-  assert.match(skill, /^---\r?\nname:\s*animation-resource-library\r?\ndescription:/m);
+  assert.match(skill, /^---\r?\nname:\s*animation-resource-library\r?\nversion:\s*"?([^"\r\n]+)"?\r?\ndescription:/m);
+  const skillVer = skill.match(/^version:\s*"?([^"\r\n]+)"?$/m)?.[1];
+  assert.equal(skillVer, pkg.version, `SKILL.md version (${skillVer}) must match package.json (${pkg.version})`);
+  assert.equal(idx.skill_version, pkg.version, `catalogue/index.json skill_version (${idx.skill_version}) must match package.json (${pkg.version})`);
+  assert.equal(idx.schema_version, '2.2.0', 'catalogue schema_version must remain distinct from skill_version');
   assert.match(skill, /Standalone Mode/);
   assert.match(skill, /UDI-Integrated Mode/);
   assert.match(skill, /--resource-kind <kind>/);
   assert.match(skill, /invalid arguments exit `1`/);
   for (const doc of [
     'references/site-experience-architecture.md',
+    'references/udi-boundary.md',
     'references/design-reference-sources.md',
     'references/reference-analysis-framework.md',
     'references/asset-direction.md',
@@ -569,7 +586,12 @@ test('[Layer 2+5] verify-catalogue.mjs rejects unknown flags, bad --max-age-days
     assert.match(licReport.strictFailedConditions.join(','), /licence_alerts=1/);
 
     passed++;
-    console.log('PASS: [Layer 2+5] verify-catalogue.mjs --strict fails on unexpected npm drift, licence mismatch, honours/expires exceptions & never mutates');
+    testResults.push({ name: '[Layer 2+5] verify-catalogue.mjs --strict drift, licence & exceptions', status: 'PASS' });
+    if (!asJson) console.log('PASS: [Layer 2+5] verify-catalogue.mjs --strict fails on unexpected npm drift, licence mismatch, honours/expires exceptions & never mutates');
+  } catch (err) {
+    failed++;
+    testResults.push({ name: '[Layer 2+5] verify-catalogue.mjs --strict drift, licence & exceptions', status: 'FAIL', error: err.message });
+    if (!asJson) console.error(`FAIL: [Layer 2+5] verify-catalogue.mjs -> ${err.message}`);
   } finally {
     server.close();
     rmSync(tmp, { recursive: true, force: true });
@@ -589,4 +611,9 @@ test('[Layer 2] inspect-site.mjs validates CLI arguments and exposes --help clea
   }
 });
 
-console.log(`\nALL ${passed} LAYER 1/2/5 VALIDATION SUITES PASSED.`);
+if (asJson) {
+  console.log(JSON.stringify({ suite: 'validate', passed, failed, skipped: 0, executed: passed + failed, skippedReasons: [], results: testResults }, null, 2));
+} else {
+  console.log(`\nALL ${passed} LAYER 1/2/5 VALIDATION SUITES PASSED (failed=${failed}, skipped=0).`);
+}
+if (failed > 0) process.exit(1);

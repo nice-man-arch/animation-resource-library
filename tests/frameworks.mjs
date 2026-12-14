@@ -14,6 +14,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const FIXTURES = join(ROOT, 'tests', 'framework-fixtures');
 const requireCompilers = process.argv.includes('--require-compilers');
+const asJson = process.argv.includes('--json');
 
 const moduleRoots = [
   process.env.FW_NODE_MODULES ? resolve(process.env.FW_NODE_MODULES) : null,
@@ -26,10 +27,12 @@ const resolvedModulesDir = moduleRoots.find((d) => existsSync(join(d, 'typescrip
 if (!resolvedModulesDir) {
   const msg = 'SKIPPED: Optional framework compilers (typescript, vue, @vue/compiler-sfc, svelte) not installed. Core skill remains 100% usable without them.';
   if (requireCompilers) {
-    console.error(`ERROR: ${msg}`);
+    if (asJson) console.log(JSON.stringify({ suite: 'frameworks', passed: 0, failed: 1, skipped: 0, executed: 0, skippedReasons: [], error: msg }, null, 2));
+    else console.error(`ERROR: ${msg}`);
     process.exit(1);
   }
-  console.log(msg);
+  if (asJson) console.log(JSON.stringify({ suite: 'frameworks', passed: 0, failed: 0, skipped: 1, executed: 0, skippedReasons: [msg] }, null, 2));
+  else console.log(msg);
   process.exit(0);
 }
 
@@ -99,7 +102,7 @@ try {
     assert.match(html, /Timber Pavilion/);
     assert.doesNotMatch(html, /opacity:\s*0/, 'SSR HTML must remain visible at first paint (never opacity:0 before hydration)');
     passed++;
-    console.log(`PASS [TypeScript ${ts.version} + React ${React.version}]: Compiled, SSR-executed & verified first-paint visibility`);
+    if (!asJson) console.log(`PASS [TypeScript ${ts.version} + React ${React.version}]: Compiled, SSR-executed & verified first-paint visibility`);
   }
 
   // 2. Vue 3.5 SFC Compile (@vue/compiler-sfc) + Script Setup TypeScript Transpile + Real SSR Render
@@ -140,7 +143,7 @@ try {
     assert.match(html, /Batch 01/);
     assert.match(html, /Batch 02/);
     passed++;
-    console.log(`PASS [Vue ${vue.version} @vue/compiler-sfc]: Compiled & SSR-executed VueFlipGrid.vue`);
+    if (!asJson) console.log(`PASS [Vue ${vue.version} @vue/compiler-sfc]: Compiled & SSR-executed VueFlipGrid.vue`);
   }
 
   // 3. Svelte 5 Runes Compile (svelte/compiler client + server) + Real SSR Render
@@ -172,7 +175,7 @@ try {
     assert.match(rendered.body || rendered.html || '', /aria-expanded="false"/);
     assert.match(rendered.body || rendered.html || '', /Acoustic Louver/);
     passed++;
-    console.log(`PASS [Svelte ${svelteCompiler.VERSION} client+server]: Compiled & SSR-executed SvelteDisclosureAndFlip.svelte`);
+    if (!asJson) console.log(`PASS [Svelte ${svelteCompiler.VERSION} client+server]: Compiled & SSR-executed SvelteDisclosureAndFlip.svelte`);
 
     // 4. Optional Live Browser Client-Side Hydration & Lifecycle Check (Vue 3 & Svelte 5) when Playwright is available
     const pwCandidates = [
@@ -303,7 +306,7 @@ try {
 
         await ctx.close();
         passed++;
-        console.log('PASS [Client DOM Hydration]: Vue 3 reactive reorder & Svelte 5 Runes click/disclosure/unmount');
+        if (!asJson) console.log('PASS [Client DOM Hydration]: Vue 3 reactive reorder & Svelte 5 Runes click/disclosure/unmount');
       } finally {
         await browser.close();
         server.close();
@@ -311,7 +314,17 @@ try {
     }
   }
 
-  console.log(`\nALL ${passed} FRAMEWORK COMPILATION & SSR FIXTURE SUITES PASSED.`);
+  const skippedReasons = [];
+  let skipped = 0;
+  if (passed === 3) {
+    skipped = 1;
+    skippedReasons.push('Client DOM Hydration skipped: playwright-core not installed');
+  }
+  if (asJson) {
+    console.log(JSON.stringify({ suite: 'frameworks', passed, failed: 0, skipped, executed: passed, skippedReasons }, null, 2));
+  } else {
+    console.log(`\nALL ${passed} FRAMEWORK COMPILATION & SSR FIXTURE SUITES PASSED (skipped=${skipped}).`);
+  }
 } finally {
   rmSync(tmp, { recursive: true, force: true });
 }

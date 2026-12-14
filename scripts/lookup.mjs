@@ -97,6 +97,7 @@ const HELP_TEXT = [
   'Mode & Output Flags:',
   `  --mode <mode>            ${VALID_MODES.join(' | ')} (default: auto)`,
   '  --udi-dir <path>         Explicit UDI directory containing SKILL.md (for UDI mode verification)',
+  '  --design-file <path>     Read-only UDI DESIGN.md to validate required decisions (UDI mode only)',
   '  --a11y-strict            Exclude audit-per-snippet third-party component kits',
   '  --permissive-only        Restrict to pure PERMISSIVE (MIT/ISC/Apache/CC0) entries',
   '  --allow-external-fallback Return external matches even when native CSS/framework APIs suffice',
@@ -147,6 +148,7 @@ const VALUE_FLAGS = new Set([
   'limit',
   'mode',
   'udi-dir',
+  'design-file',
 ]);
 
 const BOOL_FLAGS = new Set([
@@ -238,7 +240,6 @@ let fw = null;
 if (rawFwInput !== null) {
   const resolved = FW_ALIAS[rawFwInput] || rawFwInput;
   if (!VALID_FRAMEWORKS.includes(resolved)) {
-    const allFw = [...VALID_FRAMEWORKS, ...Object.keys(FW_ALIAS)];
     fail(
       `Invalid framework "${parsed.get('framework')}".`,
       `Valid --framework values: ${VALID_FRAMEWORKS.join(', ')} (aliases: ${Object.keys(FW_ALIAS).join(', ')})`
@@ -258,6 +259,7 @@ const licence = checkEnum('licence', parsed.get('licence'), VALID_LICENCES, (s) 
 const commercialUse = checkEnum('commercial-use', parsed.get('commercial-use') ?? 'standard', VALID_COMMERCIAL_USE);
 const mode = checkEnum('mode', parsed.get('mode') ?? 'auto', VALID_MODES);
 const udiDirArg = parsed.get('udi-dir') ?? null;
+const designFileArg = parsed.get('design-file') ?? null;
 
 let limit = 3;
 if (parsed.has('limit')) {
@@ -300,6 +302,9 @@ if (permissiveOnly && licence && licence !== 'PERMISSIVE') {
 }
 if (mode === 'standalone' && udiDirArg) {
   fail('Conflicting flags: --mode standalone cannot be combined with --udi-dir.');
+}
+if (mode === 'standalone' && designFileArg) {
+  fail('Conflicting flags: --mode standalone cannot be combined with --design-file.');
 }
 if (cat === 'excluded' && !includeExcluded) {
   fail('Option "--category excluded" requires --include-excluded so excluded entries are not silently hidden.');
@@ -346,6 +351,50 @@ if (mode === 'udi' && !detectedUdiPath) {
 
 const effectiveMode = mode === 'standalone' ? 'standalone' : detectedUdiPath ? 'udi' : 'standalone';
 const udiAvailable = effectiveMode === 'udi';
+
+let designFileResolved = null;
+let designDecisions = null;
+if (designFileArg) {
+  if (effectiveMode !== 'udi') {
+    fail('Option "--design-file" requires UDI-integrated mode (--mode udi or detected UDI installation).');
+  }
+  designFileResolved = resolve(process.cwd(), designFileArg);
+  if (!existsSync(designFileResolved)) {
+    fail(`Provided --design-file "${designFileArg}" does not exist.`);
+  }
+  const rawDesign = readFileSync(designFileResolved, 'utf8');
+  const requiredFields = ['Animation Level', 'Palette', 'Typography', 'Layout Direction'];
+  const conflicts = [];
+  designDecisions = {};
+  for (const field of requiredFields) {
+    const escaped = field.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp(`^(?:[-*]\\s*)?(?:\\*\\*)?${escaped}(?:\\*\\*)?\\s*:\\s*(.+)$`, 'gim');
+    const matches = [...rawDesign.matchAll(re)]
+      .map((m) => m[1].replace(/\*\*/g, '').trim())
+      .filter(Boolean);
+    const unique = [...new Set(matches.map((v) => v.toLowerCase()))];
+    if (matches.length === 0) {
+      conflicts.push({ kind: 'missing', decision: field, reason: 'Required decision is absent from DESIGN.md.' });
+    } else if (unique.length > 1) {
+      conflicts.push({ kind: 'contradictory', decision: field, reason: `Conflicting values found: ${matches.join(' vs ')}` });
+    } else if (/^(tbd|todo|unresolved|pending|unknown|\?+)$/i.test(matches[0])) {
+      conflicts.push({ kind: 'missing', decision: field, reason: `Decision is unresolved ("${matches[0]}").` });
+    } else if (/\b(either|tbd|ambiguous|undecided)\b/i.test(matches[0])) {
+      conflicts.push({ kind: 'ambiguous', decision: field, reason: `Decision is ambiguous ("${matches[0]}").` });
+    } else {
+      designDecisions[field] = matches[0];
+    }
+  }
+  if (conflicts.length > 0) {
+    for (const c of conflicts) {
+      console.error(`ARL_UDI_DECISION_CONFLICT: ${c.kind} ${c.decision}: ${c.reason}`);
+    }
+    if (asJson) {
+      console.log(JSON.stringify({ mode: effectiveMode, udiAvailable, designFile: designFileResolved, conflicts }, null, 2));
+    }
+    process.exit(1);
+  }
+}
 
 const RECIPE_MAP = {
   reveal: ['recipes/staggered-scroll-reveals.md'],
@@ -470,6 +519,7 @@ if (asJson) {
       {
         mode: effectiveMode,
         udiAvailable,
+        ...(designFileResolved ? { designFile: designFileResolved, designDecisions } : {}),
         nativeSufficient,
         externalDependenciesNeeded: !nativeSufficient,
         recommendedRecipes: recipes,
