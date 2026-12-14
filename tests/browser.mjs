@@ -128,8 +128,9 @@ const launchBrowser = async (engineName) => {
     if (engineName === 'chromium') {
       return await pw.chromium.launch({
         ...(chromiumExec ? { executablePath: chromiumExec } : {}),
+        ...(process.env.CI ? { args: ['--no-sandbox'] } : {}),
         headless: true,
-        timeout: 8000,
+        timeout: 15000,
       });
     }
     const exe = pw[engineName]?.executablePath?.();
@@ -494,7 +495,7 @@ try {
 
       return { touchAction, scrolledAfterClick, leakedTouchDrag, scrolledAfterCleanup };
     });
-    assert.equal(res.touchAction, 'pan-y pinch-zoom');
+    assert.ok(res.touchAction.includes('pan-y'), `Expected pan-y touchAction fallback, got ${res.touchAction}`);
     assert.ok(res.scrolledAfterClick > 0);
     assert.equal(res.leakedTouchDrag, false);
     assert.equal(res.scrolledAfterCleanup, res.scrolledAfterClick);

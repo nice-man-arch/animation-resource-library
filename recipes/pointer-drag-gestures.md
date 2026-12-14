@@ -30,7 +30,8 @@ Covers: **Drag and gesture interactions** and **Cursor interactions**.
   scroll-snap-type: x mandatory;
   scroll-behavior: smooth;
   overscroll-behavior-x: contain;
-  /* Preserves vertical scroll on phones while handling horizontal swipes! */
+  /* Preserves vertical scroll on phones while handling horizontal swipes (pan-y fallback for WebKit)! */
+  touch-action: pan-y;
   touch-action: pan-y pinch-zoom;
 }
 .snap-slide { flex: 0 0 min(82%, 28rem); scroll-snap-align: start; }

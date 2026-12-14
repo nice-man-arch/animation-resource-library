@@ -38,7 +38,7 @@ jobs:
         with:
           node-version: '22'
       - run: npm install
-      - run: npx playwright-core install chromium
+      - run: npx playwright-core install --with-deps chromium
       - run: node tests/browser.mjs --browser chromium --require-browser
       - run: node tests/whole-site.mjs --require-browser
 
@@ -51,7 +51,7 @@ jobs:
         with:
           node-version: '22'
       - run: npm install
-      - run: npx playwright-core install firefox
+      - run: npx playwright-core install --with-deps firefox
       - run: node tests/browser.mjs --browser firefox --require-browser
 
   browser-e2e-webkit:
@@ -63,5 +63,5 @@ jobs:
         with:
           node-version: '22'
       - run: npm install
-      - run: npx playwright-core install webkit
+      - run: npx playwright-core install --with-deps webkit
       - run: node tests/browser.mjs --browser webkit --require-browser

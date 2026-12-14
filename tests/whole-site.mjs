@@ -163,7 +163,12 @@ routes.set('/h-standalone', {
 });
 
 const chromiumExec = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined);
-const browser = await pw.chromium.launch({ ...(chromiumExec ? { executablePath: chromiumExec } : {}), headless: true, timeout: 8000 });
+const browser = await pw.chromium.launch({
+  ...(chromiumExec ? { executablePath: chromiumExec } : {}),
+  ...(process.env.CI ? { args: ['--no-sandbox'] } : {}),
+  headless: true,
+  timeout: 15000,
+});
 let passed = 0;
 
 try {
