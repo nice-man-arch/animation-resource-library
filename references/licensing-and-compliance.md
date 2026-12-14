@@ -43,7 +43,7 @@ Never equate "free" with commercial permission. Inspect every repository's actua
    - **`astro.build/themes/`** mixes MIT repos (e.g., `withastro/starlight`, `satnaing/astro-paper`, `onwidget/astrowind`) with GPL/paid themes and third-party bundled images/fonts—inspect the exact repository before adopting.
 7. **Local UDI Companion Bundle (`udi-local-vault` — `UNVERIFIED` outside local host):**
    - Disabled completely in Standalone Mode and never eligible when UDI is absent on disk. In local UDI-integrated sessions, `cinematic-ui` carries `MIT`, while local user-installed `ultimate-design-intelligence` and `twenty-first-dev` directories carry no unified public OSS repository `LICENSE` URL.
-8. **Maintainer Automation Rule:** Automated verification scripts (`scripts/verify-catalogue.mjs`) may check package versions, broken URLs, and staleness dates, but **must never auto-promote a licence classification solely because an HTTP URL returned `200`**. Human legal review is required before upgrading any `UNVERIFIED` or `EXCLUDED` entry.
+8. **Maintainer Automation Rule & Asset Verification Limits:** Automated verification scripts (`scripts/verify-catalogue.mjs`) may check package versions, broken URLs, npm `license` strings, GitHub SPDX metadata, and staleness dates, but **must never auto-promote a licence classification solely because an HTTP URL returned `200` and never grant legal clearance**. Automated checks cannot inspect per-file third-party media (fonts, images, `.riv`/`.lottie` assets), subdirectory overrides, or custom non-SPDX legal clauses (such as Commons Clause); human review is always required.
 
 ---
 

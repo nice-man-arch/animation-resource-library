@@ -15,6 +15,12 @@
 
 - **Native-First Floor:** Returning `0` new external npm dependencies is always valid whenever native CSS/WAAPI (`@starting-style`, `<dialog>`, `popover="auto"`, `<details>::details-content`, `view-timeline`, MPA `@view-transition`) or framework built-ins solve the task cleanly.
 
+### What ARL Does Not Do
+- **No Global Aesthetic Preset:** Does not force editorial minimalism, dark themes, or card grids across unrelated projects.
+- **No Competing Design Authority:** When UDI is installed, ARL never overrides `DESIGN.md` or runs a competing design interview.
+- **No Paid Gatekeeping:** Never requires subscriptions, API keys, or hosted MCP services for its core library.
+- **No Legal Clearance:** Provenance metadata and automated checks support engineering triage only and never grant legal clearance.
+
 ---
 
 ## Core Engineering & Design Intelligence Modules
@@ -55,11 +61,11 @@ node <skill-dir>/scripts/lookup.mjs --framework vanilla --category animation-eng
 
 | Layer / Script | Command | Deps | Coverage |
 | :--- | :--- | :--- | :--- |
-| **Layer 1, 2 & 5** *(Structural, CLI & Regressions)* | `node tests/validate.mjs` | Zero (`Node >= 18`) | Frontmatter, `index.json` `v2.2.0` taxonomy (`HyperUI` `section-library`, utilities vs engines, `udi-local-vault` isolation), Markdown links, 12-recipe rules, strict `lookup.mjs` & `verify-catalogue.mjs` CLI/mock-npm drift validation, and `D1–D5` + `2.3` regression locks (`14/14`). |
-| **Layer 3 & 4** *(Extracted Recipe DOM & Browser E2E)* | `node tests/browser.mjs` | Optional dev `playwright-core` | Supports `--browser <chromium|firefox|webkit>` and real browser execution across all 12 recipes plus PJAX direct nested URLs, head tag (`title`/`description`/`canonical`/`og:*`/`robots`/`lang`) + `aria-live` sync, cross-route `#hash` navigation (`/projects` -> `/projects/item#details`), reloads, `404`, `popstate` back/forward scroll & focus restoration, `AbortController` race cancellation, and `rAF`/listener teardown (`13/13`; skips if browser binary absent unless `--require-browser`). |
-| **Framework Compilers & SSR** *(React, Vue 3, Svelte 5)* | `node tests/frameworks.mjs --require-compilers` | TypeScript, React 19, Vue 3, Svelte 5 | Compiles & SSR-executes representative framework fixtures (`tests/framework-fixtures/`: TSX typecheck + `renderToStaticMarkup`, `@vue/compiler-sfc` + `renderToString`, `svelte/compiler` + `svelte/server` `render()`) (`3/3` when compilers installed; skips gracefully otherwise unless `--require-compilers`). |
-| **Layer 5 Whole-Site** *(Archetypes A–H)* | `node tests/whole-site.mjs` | Optional dev `playwright-core` | Renders & audits 8 whole-site archetypes (Simple landing, Business MPA, Creative portfolio routes, Restrained SaaS, A24-style PJAX site, Mobile commerce, Editorial, Standalone) at `1280px` & `320px` (`9/9`). |
-| **Catalogue Freshness** *(Maintainer)* | `node scripts/verify-catalogue.mjs --network --strict` | Zero (`Node >= 18`) | Enforces positive-integer `--max-age-days` validation, rejects unknown/malformed flags, checks stale `last_verified`, broken URLs, GitHub SPDX alerts, and fails `--strict` on unexpected npm version drift unless exempted in `catalogue/version-exceptions.json` or `--allow-version-drift` (never auto-upgrades licences from HTTP `200`). |
+| **Layer 1, 2 & 5** *(Structural, CLI & Regressions)* | `node tests/validate.mjs` | Zero (`Node >= 18`) | Frontmatter, `index.json` `v2.2.0` taxonomy (`HyperUI` `section-library`, utilities vs engines, `udi-local-vault` isolation), Markdown links, 12-recipe rules, strict `lookup.mjs` & `verify-catalogue.mjs` CLI/mock-npm drift & licence-mismatch validation, and `D1–D5` + `2.3` regression locks (`14/14`). |
+| **Layer 3 & 4** *(Extracted Recipe DOM & Browser E2E)* | `node tests/browser.mjs` | Optional dev `playwright-core` | Supports `--browser <chromium|firefox|webkit>` and real browser execution across all 12 recipes (markup-preserving `splitWordsSafely`, dynamic `mountBatchReveals.refresh()` + fail-open) plus PJAX head/redirect/non-HTML/`startViewTransition` error fallbacks, cross-route `#hash` navigation, `popstate`, `404`, and teardown (`13/13`; skips if browser binary absent unless `--require-browser`). |
+| **Framework Compilers, SSR & Hydration** *(React, Vue 3, Svelte 5)* | `node tests/frameworks.mjs --require-compilers` | TypeScript, React 19, Vue 3, Svelte 5 | Compiles & SSR-executes representative fixtures (`tests/framework-fixtures/`), verifies React SSR first-paint visibility (`opacity !== 0`), and when `playwright-core` is present runs live Chromium client DOM hydration/lifecycle checks for Vue 3 & Svelte 5 (`4/4`; skips gracefully otherwise unless `--require-compilers`). |
+| **Layer 5 Whole-Site** *(Archetypes A–H)* | `node tests/whole-site.mjs` | Optional dev `playwright-core` | Renders & audits 8 whole-site archetypes at `1280px` & `320px` (`9/9`). |
+| **Catalogue Freshness** *(Maintainer)* | `node scripts/verify-catalogue.mjs --network --strict` | Zero (`Node >= 18`) | Enforces positive-integer `--max-age-days`, optional `GITHUB_TOKEN`, explicit GitHub `verified`/`unknown`/`unavailable`/`failed` reporting, npm `license` comparison, `catalogue/version-exceptions.json`, and `--allow-version-drift`. |
 
 CI runs automatically on push/PR via [.github/workflows/ci.yml](.github/workflows/ci.yml) across `structural-and-cli`, `framework-compile`, `browser-e2e-chromium`, `browser-e2e-firefox`, and `browser-e2e-webkit` jobs, with scheduled weekly upstream checks and `$GITHUB_STEP_SUMMARY` failure breakdowns in [.github/workflows/catalogue-freshness.yml](.github/workflows/catalogue-freshness.yml).
 
@@ -74,15 +80,34 @@ CI runs automatically on push/PR via [.github/workflows/ci.yml](.github/workflow
 | **OpenAI Codex** | `~/.codex/skills/animation-resource-library/` or `.agents/skills/` | **Structure verified** (`SKILL.md` frontmatter & symlink on disk); **live CLI runtime unverified** (`codex` binary absent on host) |
 | **Chromium Browser E2E** | Recipes `01–12`, PJAX & Whole-Site `A–H` | **Verified live in Chromium `159.0.8154.58`** (`13/13` browser E2E + `9/9` whole-site checks) |
 | **Firefox & WebKit Engines** | `.github/workflows/ci.yml` (`browser-e2e-firefox`, `browser-e2e-webkit`) | **CI jobs configured; local execution unverified** (Firefox & WebKit binaries absent on host). Progressive API fallbacks documented in [references/accessibility-and-performance.md](references/accessibility-and-performance.md#4-cross-browser-progressive-apis--graceful-fallbacks). |
-| **React 19 / Vue 3 / Svelte 5 Fixtures** | `tests/framework-fixtures/` (`ReactSharedDetail.tsx`, `VueFlipGrid.vue`, `SvelteDisclosureAndFlip.svelte`) | **Compiled & SSR-executed locally** via `tests/frameworks.mjs --require-compilers` (`tsc` TSX + `renderToStaticMarkup`, `@vue/compiler-sfc` + `renderToString`, `svelte/compiler` + `svelte/server` `render()`); **interactive client-side DOM click hydration in React/Vue/Svelte runtimes is not run directly by this harness**. |
+| **React 19 / Vue 3 / Svelte 5 Fixtures** | `tests/framework-fixtures/` (`ReactSharedDetail.tsx`, `VueFlipGrid.vue`, `SvelteDisclosureAndFlip.svelte`) | **Compiled & SSR-executed locally** (`4/4`) with live Chromium client DOM hydration verified for **Vue 3** & **Svelte 5**; **React 19** verified for strict TSX compilation + SSR first-paint visibility (live browser `createRoot` mount requires a host bundler and is not run by `frameworks.mjs`). |
 
-### Quick Cross-Platform Installation
+### Cross-Platform Installation (Linux, macOS & Windows)
 
+#### Linux & macOS (bash / zsh)
 ```bash
 git clone https://github.com/nice-man-arch/animation-resource-library.git ~/.agents/skills/animation-resource-library
+
+# Google Antigravity
 mkdir -p ~/.gemini/config/skills && ln -s ~/.agents/skills/animation-resource-library ~/.gemini/config/skills/animation-resource-library
+
+# Claude Code (personal; or copy/clone into .claude/skills/animation-resource-library per project)
 mkdir -p ~/.claude/skills && ln -s ~/.agents/skills/animation-resource-library ~/.claude/skills/animation-resource-library
+
+# OpenAI Codex (personal; or copy/clone into .agents/skills/animation-resource-library per project)
 mkdir -p ~/.codex/skills && ln -s ~/.agents/skills/animation-resource-library ~/.codex/skills/animation-resource-library
+```
+
+#### Windows (PowerShell)
+Windows symlinks require Developer Mode or an elevated shell; if symlinks are disabled, clone or `Copy-Item -Recurse` directly into the target skill path:
+```powershell
+git clone https://github.com/nice-man-arch/animation-resource-library.git "$env:USERPROFILE\.agents\skills\animation-resource-library"
+
+# Google Antigravity / Claude Code / Codex (PowerShell with Developer Mode enabled)
+New-Item -ItemType Directory -Force "$env:USERPROFILE\.gemini\config\skills", "$env:USERPROFILE\.claude\skills", "$env:USERPROFILE\.codex\skills" | Out-Null
+New-Item -ItemType SymbolicLink -Path "$env:USERPROFILE\.gemini\config\skills\animation-resource-library" -Target "$env:USERPROFILE\.agents\skills\animation-resource-library"
+New-Item -ItemType SymbolicLink -Path "$env:USERPROFILE\.claude\skills\animation-resource-library" -Target "$env:USERPROFILE\.agents\skills\animation-resource-library"
+New-Item -ItemType SymbolicLink -Path "$env:USERPROFILE\.codex\skills\animation-resource-library" -Target "$env:USERPROFILE\.agents\skills\animation-resource-library"
 ```
 
 ## Licensing

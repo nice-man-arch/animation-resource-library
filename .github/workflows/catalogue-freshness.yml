@@ -16,6 +16,8 @@ jobs:
           node-version: '22'
       - name: Run non-mutating strict upstream freshness check
         id: freshness
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set +e
           REPORT_FILE="${RUNNER_TEMP:-/tmp}/freshness-report.json"
@@ -24,6 +26,7 @@ jobs:
           node -e '
             const fs = require("fs");
             const r = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+            const gh = r.githubChecks || {};
             const lines = [
               "### Catalogue Freshness Summary",
               `- Checked At: \`${r.checkedAt}\``,
@@ -32,6 +35,7 @@ jobs:
               `- Broken URLs / npm Lookups: \`${r.linkFailureCount}\``,
               `- Unexpected npm Version Drifts: \`${r.unexpectedVersionDriftCount}\``,
               `- Approved Version Exceptions Applied: \`${r.approvedVersionExceptionCount}\``,
+              `- GitHub API Checks: verified=\`${gh.verified ?? 0}\`, unknown=\`${gh.unknown ?? 0}\`, unavailable=\`${gh.unavailable ?? 0}\`, failed=\`${gh.failed ?? 0}\``,
               `- Licence Review Alerts: \`${r.licenceAlertCount}\``,
               `- Policy: ${r.policyNote}`,
             ];

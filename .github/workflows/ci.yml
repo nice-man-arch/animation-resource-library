@@ -16,7 +16,8 @@ jobs:
         with:
           node-version: '22'
       - run: node tests/validate.mjs
-      - run: node scripts/verify-catalogue.mjs --strict
+      # PR CI uses 180-day window to avoid failing unrelated PRs; weekly freshness cron enforces 90-day SLA
+      - run: node scripts/verify-catalogue.mjs --strict --max-age-days 180
 
   framework-compile:
     name: Framework Compilation & SSR Execution (React 19, Vue 3, Svelte 5)
