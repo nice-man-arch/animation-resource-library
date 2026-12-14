@@ -17,6 +17,7 @@ const HELP_TEXT = [
   '  --catalogue <path>           Path to custom catalogue JSON (default: catalogue/index.json)',
   '  --exceptions <path>          Path to approved version-exceptions JSON (default: catalogue/version-exceptions.json)',
   '  --allow-version-drift <ids>  Comma-separated catalogue IDs temporarily exempted from --strict drift failure',
+  '  --allow-rate-limited         Allow GitHub API 403/429 rate-limited (unknown) checks without failing --strict',
   '  --json                       Emit machine-readable JSON report',
   '  -h, --help                   Show this help text and exit 0',
   '',
@@ -44,7 +45,7 @@ if (rawArgs.includes('-h') || rawArgs.includes('--help')) {
 }
 
 const VALUE_FLAGS = new Set(['max-age-days', 'catalogue', 'exceptions', 'allow-version-drift']);
-const BOOL_FLAGS = new Set(['network', 'strict', 'json']);
+const BOOL_FLAGS = new Set(['network', 'strict', 'allow-rate-limited', 'json']);
 const parsed = new Map();
 const bools = new Set();
 
@@ -103,6 +104,7 @@ for (let i = 0; i < rawArgs.length; i++) {
 
 const useNetwork = bools.has('network');
 const strict = bools.has('strict');
+const allowRateLimited = bools.has('allow-rate-limited');
 const asJson = bools.has('json');
 
 let maxAgeDays = 90;
@@ -359,6 +361,9 @@ if (linkFailures.length > 0) strictFailedConditions.push(`broken_urls=${linkFail
 if (unexpectedVersionDrifts.length > 0) strictFailedConditions.push(`unexpected_npm_version_drift=${unexpectedVersionDrifts.length}`);
 if (licenceAlerts.length > 0) strictFailedConditions.push(`licence_alerts=${licenceAlerts.length}`);
 if (githubChecks.failed > 0) strictFailedConditions.push(`github_api_failures=${githubChecks.failed}`);
+if (githubChecks.unknown > 0 && !allowRateLimited) {
+  strictFailedConditions.push(`github_api_rate_limited=${githubChecks.unknown}`);
+}
 
 const report = {
   checkedAt: new Date().toISOString(),

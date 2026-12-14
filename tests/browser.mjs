@@ -230,7 +230,7 @@ try {
     });
     assert.ok(maxDelay <= 225, `Expected capped delay <=225ms, got ${maxDelay}`);
 
-    // Dynamic node inserted below fold + fail-open reveals even if never scrolled into view
+    // Dynamic node inserted far below fold must stay hidden past failOpenMs until scrolled near viewport
     await page.evaluate(() => {
       const li = document.createElement('li');
       li.id = 'dyn-reveal';
@@ -240,6 +240,16 @@ try {
       document.querySelector('.card-grid').appendChild(li);
       window.__cleanup.refresh();
     });
+    await page.waitForTimeout(750);
+    const offscreenStillHidden = await page.evaluate(() => ({
+      hasClass: document.getElementById('dyn-reveal')?.classList.contains('is-visible'),
+      opacity: getComputedStyle(document.getElementById('dyn-reveal')).opacity,
+    }));
+    assert.equal(offscreenStillHidden.hasClass, false, 'Off-screen reveal must NOT prematurely fire via global timer');
+    assert.equal(offscreenStillHidden.opacity, '0', 'Off-screen reveal must stay opacity 0 until scrolled');
+
+    // Scrolling to dynamic node triggers reveal cleanly
+    await page.evaluate(() => document.getElementById('dyn-reveal').scrollIntoView({ behavior: 'auto', block: 'center' }));
     await page.waitForFunction(() => document.getElementById('dyn-reveal')?.classList.contains('is-visible'), { timeout: 2000 });
     await page.evaluate(() => window.__cleanup());
   });

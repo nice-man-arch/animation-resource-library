@@ -410,6 +410,7 @@ test('[Layer 2+5] verify-catalogue.mjs rejects unknown flags, bad --max-age-days
   const help = runVerifyRaw(['--help']);
   assert.equal(help.status, 0);
   assert.match(help.stdout, /--allow-version-drift/);
+  assert.match(help.stdout, /--allow-rate-limited/);
 
   const badCalls = [
     ['--bogus'],
@@ -574,5 +575,18 @@ test('[Layer 2+5] verify-catalogue.mjs rejects unknown flags, bad --max-age-days
     rmSync(tmp, { recursive: true, force: true });
   }
 }
+
+const INSPECT = join(ROOT, 'scripts', 'inspect-site.mjs');
+test('[Layer 2] inspect-site.mjs validates CLI arguments and exposes --help cleanly', () => {
+  const help = spawnSync('node', [INSPECT, '--help'], { cwd: ROOT, encoding: 'utf8' });
+  assert.equal(help.status, 0);
+  assert.match(help.stdout, /--url <url>/);
+  assert.match(help.stdout, /MOT-01/);
+  for (const bad of [[], ['--bogus'], ['--url', 'ftp://example.com'], ['--url']]) {
+    const r = spawnSync('node', [INSPECT, ...bad], { cwd: ROOT, encoding: 'utf8' });
+    assert.notEqual(r.status, 0, `Expected non-zero exit for inspect-site args [${bad.join(' ')}]`);
+    assert.match(r.stderr, /Error:/);
+  }
+});
 
 console.log(`\nALL ${passed} LAYER 1/2/5 VALIDATION SUITES PASSED.`);

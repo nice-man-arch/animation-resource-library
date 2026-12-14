@@ -5,7 +5,7 @@ Covers: **Staggered entrance animations** and **Scroll-triggered reveals**.
 1. **Purpose & Intended Experience:** Introduce grouped cards, editorial sections, or feature lists smoothly as they enter the viewport without making later items wait on earlier off-screen delays.
 2. **When to Use:** Card grids, multi-column feature breakdowns, or portfolio indices on marketing and showcase pages.
 3. **When NOT to Use:** Above-the-fold hero content (never delay LCP behind an observer), dense documentation, or live operational tables where delayed row painting slows scanning.
-4. **Trigger:** `IntersectionObserver` (`threshold: 0.01`, rootMargin `-2% 0px`) with synchronous in-viewport reveal, dynamic-node `refresh()`, and fail-open fallback for elements that never intersect.
+4. **Trigger:** `IntersectionObserver` (`threshold: 0.01`, rootMargin `-2% 0px`) with synchronous in-viewport reveal, dynamic-node `refresh()`, and per-element fail-open arming when approaching the viewport (off-screen elements remain hidden until scrolled).
 5. **Timing & Easing (With Reasoning):** `380ms` duration, `cubic-bezier(0.22, 1, 0.36, 1)` ease-out with `45ms` stagger per visible sibling **reset per batch (`Math.min(batchIndex, 5) * 45ms`)**. Capping batch stagger prevents card #36 at the bottom of a long page from waiting `1.6s+` after scrolling into view. Displacement stays short (`14px` translateY) so typography never swims across the screen.
 6. **Framework Compatibility:** Vanilla HTML/CSS/JS, Astro, Vue 3/Nuxt, Svelte 5, React/Next.js.
 7. **Working Minimal Implementation (Zero External Dependencies):**
@@ -40,7 +40,7 @@ Covers: **Staggered entrance animations** and **Scroll-triggered reveals**.
 ```
 
 ```js
-// Vanilla / Astro / Vue onMounted / React useEffect controller with dynamic refresh, fail-open, & teardown
+// Vanilla / Astro / Vue onMounted / React useEffect controller with dynamic refresh, per-element arming, & teardown
 export function mountBatchReveals(root = document, { failOpenMs = 2200 } = {}) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const revealAll = (targets) => targets.forEach((el) => el.classList.add('is-visible'));
@@ -52,43 +52,80 @@ export function mountBatchReveals(root = document, { failOpenMs = 2200 } = {}) {
 
   document.documentElement.classList.add('reveal-ready');
   const observed = new WeakSet();
+  const armedTimers = new Map();
+  const ac = new AbortController();
+
+  const markVisible = (el, batchIndex = 0) => {
+    const timer = armedTimers.get(el);
+    if (timer) {
+      clearTimeout(timer);
+      armedTimers.delete(el);
+    }
+    if (!el.classList.contains('is-visible')) {
+      el.style.setProperty('--reveal-delay', `${Math.min(batchIndex, 5) * 45}ms`);
+      el.classList.add('is-visible');
+    }
+    io.unobserve(el);
+  };
+
+  const armFailOpen = (el) => {
+    if (el.classList.contains('is-visible') || armedTimers.has(el)) return;
+    const t = setTimeout(() => {
+      armedTimers.delete(el);
+      markVisible(el, 0);
+    }, failOpenMs);
+    armedTimers.set(el, t);
+  };
 
   const io = new IntersectionObserver((entries) => {
     let batchIndex = 0;
     for (const entry of entries) {
       if (!entry.isIntersecting) continue;
-      entry.target.style.setProperty('--reveal-delay', `${Math.min(batchIndex++, 5) * 45}ms`);
-      entry.target.classList.add('is-visible');
-      io.unobserve(entry.target);
+      markVisible(entry.target, batchIndex++);
     }
   }, { threshold: 0.01, rootMargin: '0px 0px -2% 0px' });
 
-  const observeNew = () => {
+  const checkNearViewport = () => {
     const vh = window.innerHeight || document.documentElement.clientHeight;
     let initialBatch = 0;
-    for (const el of root.querySelectorAll('[data-reveal]')) {
-      if (el.classList.contains('is-visible') || observed.has(el)) continue;
+    for (const el of root.querySelectorAll('[data-reveal]:not(.is-visible)')) {
       const rect = el.getBoundingClientRect();
-      // Reveal items already in or above the initial viewport synchronously
-      if (rect.top < vh * 0.98) {
-        el.style.setProperty('--reveal-delay', `${Math.min(initialBatch++, 5) * 45}ms`);
-        el.classList.add('is-visible');
-      } else {
-        observed.add(el);
-        io.observe(el);
+      if (rect.top < vh * 0.98 && rect.bottom > -40) {
+        markVisible(el, initialBatch++);
+      } else if (rect.top < vh * 1.25 && rect.bottom > -120) {
+        // Arm fail-open only for elements near the viewport; off-screen elements stay hidden until scrolled
+        armFailOpen(el);
       }
     }
   };
 
+  const observeNew = () => {
+    for (const el of root.querySelectorAll('[data-reveal]')) {
+      if (el.classList.contains('is-visible') || observed.has(el)) continue;
+      observed.add(el);
+      io.observe(el);
+    }
+    checkNearViewport();
+  };
+
+  let scrollQueued = false;
+  const onScroll = () => {
+    if (scrollQueued) return;
+    scrollQueued = true;
+    requestAnimationFrame(() => {
+      scrollQueued = false;
+      checkNearViewport();
+    });
+  };
+  window.addEventListener('scroll', onScroll, { passive: true, signal: ac.signal });
+  window.addEventListener('resize', onScroll, { passive: true, signal: ac.signal });
+
   observeNew();
 
-  // Fail-open guard: never leave elements stuck invisible if observer callbacks stall or container scrolls unusually
-  const failOpenTimer = setTimeout(() => {
-    revealAll([...root.querySelectorAll('[data-reveal]:not(.is-visible)')]);
-  }, failOpenMs);
-
   const cleanup = () => {
-    clearTimeout(failOpenTimer);
+    ac.abort();
+    for (const t of armedTimers.values()) clearTimeout(t);
+    armedTimers.clear();
     io.disconnect();
   };
   cleanup.refresh = observeNew;
