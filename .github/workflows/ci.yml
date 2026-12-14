@@ -18,8 +18,19 @@ jobs:
       - run: node tests/validate.mjs
       - run: node scripts/verify-catalogue.mjs --strict
 
-  browser-e2e:
-    name: Layer 3 & 4 (Extracted Recipe DOM & Browser Tests)
+  framework-compile:
+    name: Framework Compilation & SSR Execution (React 19, Vue 3, Svelte 5)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm --prefix tests/framework-fixtures install
+      - run: node tests/frameworks.mjs --require-compilers
+
+  browser-e2e-chromium:
+    name: Browser E2E & Whole-Site (Chromium)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -28,5 +39,29 @@ jobs:
           node-version: '22'
       - run: npm install
       - run: npx playwright-core install chromium
-      - run: node tests/browser.mjs --require-browser
+      - run: node tests/browser.mjs --browser chromium --require-browser
       - run: node tests/whole-site.mjs --require-browser
+
+  browser-e2e-firefox:
+    name: Browser E2E & Graceful Fallbacks (Firefox)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install
+      - run: npx playwright-core install firefox
+      - run: node tests/browser.mjs --browser firefox --require-browser
+
+  browser-e2e-webkit:
+    name: Browser E2E & Graceful Fallbacks (WebKit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install
+      - run: npx playwright-core install webkit
+      - run: node tests/browser.mjs --browser webkit --require-browser

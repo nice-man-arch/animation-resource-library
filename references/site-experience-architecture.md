@@ -44,9 +44,9 @@ Whenever destinations represent distinct entities (projects, articles, products,
 
 1. **Independently Addressable URLs:** Every real destination gets a clean canonical path (`/projects/atlas`, `/docs/tokens`), never an invisible `?modal=` hijack or unbookmarkable JS-only state switch. *(Conversely, do not invent separate URLs for transient filter pills, sort toggles, or tooltips unless search/shareability demands URL query state.)*
 2. **Direct Entry & Refresh Survival:** Navigating straight to a nested URL (`/production/item-a`) or pressing browser Reload must return full HTTP `200` content without depending on visiting `/` first.
-3. **Head & Metadata Sync on Soft Navigation:** Update `document.title`, `meta[name="description"]`, and `link[rel="canonical"]` synchronously on every route swap.
+3. **Head & Metadata Sync on Soft Navigation:** Synchronize `document.title`, `meta[name="description"]`, `link[rel="canonical"]`, route-level Open Graph / Twitter / `robots` tags, and `<html lang>` on every route swap (remove outgoing tags absent on the incoming route rather than leaving stale metadata behind).
 4. **Server Fallback & True 404s:** Pre-rendered MPAs/PJAX serve static `/404.html` with real HTTP `404`; SPAs must return real `404` responses or explicit Not Found views for unknown slugs rather than silently redirecting to `/`.
-5. **Back/Forward Fidelity:** Handle `popstate` cleanly (avoid pushing duplicate history entries inside `popstate` handlers; restore stored scroll positions per history state key).
+5. **Back/Forward & Cross-Route Hash Fidelity:** Handle `popstate` cleanly (avoid pushing duplicate history entries inside `popstate` handlers; track outgoing history state keys before `popstate` mutates `history.state`; avoid unnecessary DOM swaps when only `location.hash` changes on the same document). On cross-route hash links (`/projects` → `/projects/item#details`), resolve the `#details` fragment target inside the incoming container, scroll it into view, focus it cleanly (`tabindex="-1"` if needed), and update the route announcer.
 
 ---
 

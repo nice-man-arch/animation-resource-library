@@ -1,10 +1,10 @@
 ---
 name: animation-resource-library
 description: >-
-  Website design architecture, animation engineering playbook, and licence-audited resource
-  catalogue across Vanilla HTML/CSS/JS, Astro, React, Next.js, Vite, Vue, and Svelte. Covers
-  site routing architecture, design reference analysis, art/asset direction, 12 verified motion
-  recipes, and whole-site QA. Works standalone or subordinate to Ultimate Design Intelligence (UDI).
+  A free, cross-platform website design architecture and animation engineering skill for AI
+  coding agents across Vanilla HTML/CSS/JS, Astro, React, Next.js, Vite, Vue, and Svelte, with
+  optional UDI integration. Covers routing lifecycle, reference analysis, asset direction, 12
+  verified motion recipes, and licence-audited resource selection.
 ---
 
 # Animation & Resource Library

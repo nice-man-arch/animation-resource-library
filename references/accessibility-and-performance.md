@@ -34,3 +34,16 @@ Every resource retrieved through `animation-resource-library` must satisfy stric
   - Keep `touch-action` explicit on custom drag sliders/carousels and preserve `>= 24x24 CSS px` WCAG 2.2 SC 2.5.8 target sizing (`44x44px` comfort goal on touch controls).
 - **Contextual Cost Evaluation *(No Arbitrary Hard Numbers)*:**
   - Do not enforce rigid universal bundle-KB limits or minimum/maximum animation counts. Evaluate actual cost against the target project's motion scope, audience hardware (e.g., mobile commerce vs creative desktop WebGL portfolio), and verify real behaviour with browser testing (plus `udi-audit.mjs` if UDI is installed) on built output.
+
+---
+
+## 4. Cross-Browser Progressive APIs & Graceful Fallbacks
+Do not treat newer Chromium-first CSS/UI capabilities as universally available without a clean fallback:
+
+| Progressive Web API | Current Cross-Engine Caution | Required Graceful Fallback |
+| :--- | :--- | :--- |
+| **Same-Document `document.startViewTransition()`** | Unavailable in older Firefox/Safari builds or when DOM state throws mid-snapshot | Check `if (!document.startViewTransition \|\| reduced)` and commit DOM update synchronously; call `skipTransition()` on rapid superseding clicks. |
+| **Cross-Document `@view-transition { navigation: auto }`** | Partial cross-browser rollout across Firefox releases | Rely on semantic `<a href>` MPA documents; browsers without cross-document View Transitions perform clean standard navigation with `0` errors. |
+| **CSS `anchor-name` / `position-anchor`** | Partial / unsupported in older Firefox versions & some WebKit builds | Guard moving tab pills and anchored floating indicators inside `@supports (anchor-name: --a)` and provide crisp `:focus-visible` / border / background active state on `[aria-selected="true"]` directly. |
+| **`interpolate-size: allow-keywords` (`::details-content`)** | Progressive Chromium enhancement; unsupported in Firefox/Safari falls back cleanly | Native `<details>` / `<summary>` still expands and collapses instantaneously on click/Enter; use `grid-template-rows: 0fr -> 1fr` + `visibility` if animated height is essential across all engines. |
+| **CSS `animation-timeline: scroll()` / `view()`** | Unsupported in older Safari/Firefox builds | Wrap inside `@supports (animation-timeline: scroll())`; above-the-fold heroes stay `opacity: 1` and below-the-fold fallbacks use static layout or `IntersectionObserver` under `@media (scripting: enabled)`. |

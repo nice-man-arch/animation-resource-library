@@ -3,12 +3,15 @@
   "version": "2.2.0",
   "private": true,
   "type": "module",
-  "description": "Offline-first website design architecture, animation engineering playbook, cross-framework recipes, and licence-audited resource catalogue.",
+  "description": "A free, cross-platform website design architecture and animation engineering skill for AI coding agents, with optional UDI integration.",
   "license": "MIT",
   "scripts": {
     "test": "node tests/validate.mjs",
     "test:browser": "node tests/browser.mjs --require-browser",
+    "test:firefox": "node tests/browser.mjs --browser firefox --require-browser",
+    "test:webkit": "node tests/browser.mjs --browser webkit --require-browser",
     "test:sites": "node tests/whole-site.mjs --require-browser",
+    "test:frameworks": "node tests/frameworks.mjs --require-compilers",
     "verify:catalogue": "node scripts/verify-catalogue.mjs"
   },
   "devDependencies": {

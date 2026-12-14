@@ -1,8 +1,8 @@
 # Animation Resource Library
 
-**Free and open source. No subscription, API key, paid MCP service or mandatory external account required to use the approved core library.**
+**A free, cross-platform website design architecture and animation engineering skill for AI coding agents, with optional UDI integration.** No subscription, API key, paid MCP service, or mandatory external account is required to use the approved core library.
 
-`animation-resource-library` is an offline-first **website design architecture, animation engineering playbook, and licence-audited implementation catalogue** designed for **Google Antigravity**, **Claude Code**, and **OpenAI Codex**. It operates **standalone** (default when UDI is absent) or subordinate to **Ultimate Design Intelligence (UDI)**, helping AI agents know when to build a simple single-page site, when to architect multi-URL routing with clean resource disposal, when to study curated design references, and when restraint is better than animation.
+`animation-resource-library` is an offline-first **website design architecture, animation engineering playbook, and licence-audited implementation catalogue** built for **Google Antigravity**, **Claude Code**, and **OpenAI Codex**. It works **standalone out of the box** as a complete design-architecture and motion-engineering skill, and seamlessly subordinates itself whenever **Ultimate Design Intelligence (UDI)** is present. It helps AI agents decide when a simple single-page document is right, when multi-URL routing with strict head/hash sync and resource disposal is justified, how to adapt design references without cloning, and when restraint outperforms animation.
 
 ---
 
@@ -21,7 +21,7 @@
 
 1. **Site Experience Architecture & Route Lifecycle** ([references/site-experience-architecture.md](references/site-experience-architecture.md))
    - Evaluates Single-Page Document, Traditional MPA (`@view-transition`), Client SPA, PJAX (`Barba`/`Swup`/fetch swap), and Hybrid Persistent-Shell models across 13 trade-offs (payload, DOM retention, JS heap, GPU VRAM, SEO, accessibility, cleanup).
-   - Enforces direct nested URLs, refresh/404 survival, `popstate` scroll restoration (`activeKey` + `scrollRestoration = 'manual'`), focus transfer, `AbortController` race cancellation, and explicit route-leave disposal of observers, `rAF` loops, timers, media, and WebGL geometries/materials/textures.
+   - Enforces direct nested URLs, refresh/404 survival, document head synchronization (`document.title`, `meta[name="description"]`, `link[rel="canonical"]`, `og:*`/`twitter:*`/`robots`, `lang`), screen-reader `aria-live` route announcements, cross-route `#hash` navigation (`/projects` -> `/projects/item#details`), `popstate` scroll restoration (`activeKey` + `scrollRestoration = 'manual'`), focus transfer, `AbortController` race cancellation, and explicit route-leave disposal of observers, `rAF` loops, timers, media, and WebGL geometries/materials/textures.
 2. **Design Reference & Art Direction Layer** *(Separated cleanly from `catalogue/index.json`)*
    - [references/design-reference-sources.md](references/design-reference-sources.md): Audited overview & access/paywall caveats for Awwwards, CSS Design Awards, The FWA, SiteInspire, Recent (formerly Godly), One Page Love, Mobbin, Refero, and Typewolf.
    - [references/reference-analysis-framework.md](references/reference-analysis-framework.md): 10-lens structural & craft analysis + anti-cloning adaptation rules.
@@ -55,24 +55,26 @@ node <skill-dir>/scripts/lookup.mjs --framework vanilla --category animation-eng
 
 | Layer / Script | Command | Deps | Coverage |
 | :--- | :--- | :--- | :--- |
-| **Layer 1, 2 & 5** *(Structural, CLI & Regressions)* | `node tests/validate.mjs` | Zero (`Node >= 18`) | Frontmatter, `index.json` `v2.2.0` taxonomy (`HyperUI` `section-library`, utilities vs engines, `udi-local-vault` isolation), Markdown links, 12-recipe rules, strict CLI validation, `D1–D5` + `2.3` regression locks (`12/12`). |
-| **Layer 3 & 4** *(Extracted Recipe DOM & Browser E2E)* | `node tests/browser.mjs` | Optional dev `playwright-core` | Real Chromium execution of extracted HTML/CSS/JS across all 12 recipes plus PJAX direct nested URLs, reloads, `404`, `popstate` back/forward scroll & focus restoration, `AbortController` race cancellation, and `rAF`/listener teardown (`12/12`; skips if Playwright absent unless `--require-browser`). |
+| **Layer 1, 2 & 5** *(Structural, CLI & Regressions)* | `node tests/validate.mjs` | Zero (`Node >= 18`) | Frontmatter, `index.json` `v2.2.0` taxonomy (`HyperUI` `section-library`, utilities vs engines, `udi-local-vault` isolation), Markdown links, 12-recipe rules, strict `lookup.mjs` & `verify-catalogue.mjs` CLI/mock-npm drift validation, and `D1–D5` + `2.3` regression locks (`14/14`). |
+| **Layer 3 & 4** *(Extracted Recipe DOM & Browser E2E)* | `node tests/browser.mjs` | Optional dev `playwright-core` | Supports `--browser <chromium|firefox|webkit>` and real browser execution across all 12 recipes plus PJAX direct nested URLs, head tag (`title`/`description`/`canonical`/`og:*`/`robots`/`lang`) + `aria-live` sync, cross-route `#hash` navigation (`/projects` -> `/projects/item#details`), reloads, `404`, `popstate` back/forward scroll & focus restoration, `AbortController` race cancellation, and `rAF`/listener teardown (`13/13`; skips if browser binary absent unless `--require-browser`). |
+| **Framework Compilers & SSR** *(React, Vue 3, Svelte 5)* | `node tests/frameworks.mjs --require-compilers` | TypeScript, React 19, Vue 3, Svelte 5 | Compiles & SSR-executes representative framework fixtures (`tests/framework-fixtures/`: TSX typecheck + `renderToStaticMarkup`, `@vue/compiler-sfc` + `renderToString`, `svelte/compiler` + `svelte/server` `render()`) (`3/3` when compilers installed; skips gracefully otherwise unless `--require-compilers`). |
 | **Layer 5 Whole-Site** *(Archetypes A–H)* | `node tests/whole-site.mjs` | Optional dev `playwright-core` | Renders & audits 8 whole-site archetypes (Simple landing, Business MPA, Creative portfolio routes, Restrained SaaS, A24-style PJAX site, Mobile commerce, Editorial, Standalone) at `1280px` & `320px` (`9/9`). |
-| **Catalogue Freshness** *(Maintainer)* | `node scripts/verify-catalogue.mjs --network` | Zero (`Node >= 18`) | Checks `last_verified` staleness, broken URLs, npm versions, and GitHub SPDX alerts for human review (never auto-upgrades licences from HTTP `200`). |
+| **Catalogue Freshness** *(Maintainer)* | `node scripts/verify-catalogue.mjs --network --strict` | Zero (`Node >= 18`) | Enforces positive-integer `--max-age-days` validation, rejects unknown/malformed flags, checks stale `last_verified`, broken URLs, GitHub SPDX alerts, and fails `--strict` on unexpected npm version drift unless exempted in `catalogue/version-exceptions.json` or `--allow-version-drift` (never auto-upgrades licences from HTTP `200`). |
 
-CI runs automatically on push/PR via [.github/workflows/ci.yml](.github/workflows/ci.yml), with scheduled weekly upstream checks in [.github/workflows/catalogue-freshness.yml](.github/workflows/catalogue-freshness.yml).
+CI runs automatically on push/PR via [.github/workflows/ci.yml](.github/workflows/ci.yml) across `structural-and-cli`, `framework-compile`, `browser-e2e-chromium`, `browser-e2e-firefox`, and `browser-e2e-webkit` jobs, with scheduled weekly upstream checks and `$GITHUB_STEP_SUMMARY` failure breakdowns in [.github/workflows/catalogue-freshness.yml](.github/workflows/catalogue-freshness.yml).
 
 ---
 
 ## Cross-Platform Compatibility & Honest Verification Matrix
 
-| Target / Runtime | Scope Paths | Verification Status (`2026-12-10`) |
+| Target / Runtime | Scope Paths | Verification Status (`2026-12-14`) |
 | :--- | :--- | :--- |
-| **Google Antigravity** | `~/.agents/skills/animation-resource-library/` + `~/.gemini/config/skills/` | **Verified live** across UDI-integrated & standalone evaluation sessions + filesystem symlinks |
+| **Google Antigravity** | `~/.agents/skills/animation-resource-library/` + `~/.gemini/config/skills/` | **Verified live** across UDI-integrated, standalone, and controlled A/B evaluation sessions + filesystem symlinks |
 | **Claude Code** | `~/.claude/skills/animation-resource-library/` or `.claude/skills/` | **Structure verified** (`SKILL.md` frontmatter & symlink on disk); **live CLI runtime unverified** (`claude` binary absent on host) |
 | **OpenAI Codex** | `~/.codex/skills/animation-resource-library/` or `.agents/skills/` | **Structure verified** (`SKILL.md` frontmatter & symlink on disk); **live CLI runtime unverified** (`codex` binary absent on host) |
-| **Vanilla HTML/CSS/JS Recipes & Route Fixtures** | Recipes `01–12` & Whole-Site `A–H` | **Verified live in Chromium `158.0.8127.107`** (`12/12` browser E2E + `9/9` site checks); **Firefox & WebKit unverified** (binaries absent on host) |
-| **React / Vue 3 / Svelte 5 Snippets** | Framework excerpts in Recipes `01`, `03`, `04`, `06`, `08` | **Static audit only** — not compiled/executed inside external React/Vue/Svelte bundlers in this repository |
+| **Chromium Browser E2E** | Recipes `01–12`, PJAX & Whole-Site `A–H` | **Verified live in Chromium `159.0.8154.58`** (`13/13` browser E2E + `9/9` whole-site checks) |
+| **Firefox & WebKit Engines** | `.github/workflows/ci.yml` (`browser-e2e-firefox`, `browser-e2e-webkit`) | **CI jobs configured; local execution unverified** (Firefox & WebKit binaries absent on host). Progressive API fallbacks documented in [references/accessibility-and-performance.md](references/accessibility-and-performance.md#4-cross-browser-progressive-apis--graceful-fallbacks). |
+| **React 19 / Vue 3 / Svelte 5 Fixtures** | `tests/framework-fixtures/` (`ReactSharedDetail.tsx`, `VueFlipGrid.vue`, `SvelteDisclosureAndFlip.svelte`) | **Compiled & SSR-executed locally** via `tests/frameworks.mjs --require-compilers` (`tsc` TSX + `renderToStaticMarkup`, `@vue/compiler-sfc` + `renderToString`, `svelte/compiler` + `svelte/server` `render()`); **interactive client-side DOM click hydration in React/Vue/Svelte runtimes is not run directly by this harness**. |
 
 ### Quick Cross-Platform Installation
 

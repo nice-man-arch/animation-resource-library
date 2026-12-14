@@ -47,9 +47,59 @@ export function navigateWithTransition(commitUpdateFn) {
 ```
 *(In **React**, wrap `commitUpdateFn` inside `flushSync(() => setState(...))` so DOM reflects the new route synchronously inside the `startViewTransition` callback; in **Astro**, drop `<ClientRouter />` in the `<head>` layout.)*
 
-**Progressive PJAX Route-Lifecycle Controller (`0` Framework Lock-In — Abortable Fetch + Cleanup + Focus/Scroll Restore + Hard Fallback):**
+**Progressive PJAX Route-Lifecycle Controller (`0` Framework Lock-In — Abortable Fetch + Full Metadata/Hash Sync + Cleanup + Focus/Scroll Restore + Hard Fallback):**
 ```js
 // Use only when independent static/SSR HTML URLs need persistent shell continuity or custom swap choreography.
+function syncDocumentMetadata(nextDoc) {
+  document.title = nextDoc.title;
+  if (nextDoc.documentElement.lang) {
+    document.documentElement.lang = nextDoc.documentElement.lang;
+  }
+
+  const syncTag = (selector, createTag, attr) => {
+    const incoming = nextDoc.head?.querySelector(selector);
+    const existing = document.head.querySelector(selector);
+    if (incoming) {
+      const target = existing || document.head.appendChild(createTag());
+      target.setAttribute(attr, incoming.getAttribute(attr) || '');
+    } else if (existing) {
+      existing.remove();
+    }
+  };
+
+  syncTag('meta[name="description"]', () => {
+    const m = document.createElement('meta');
+    m.setAttribute('name', 'description');
+    return m;
+  }, 'content');
+
+  syncTag('link[rel="canonical"]', () => {
+    const l = document.createElement('link');
+    l.setAttribute('rel', 'canonical');
+    return l;
+  }, 'href');
+
+  // Replace route-level Open Graph / Twitter / Robots tags cleanly from incoming <head>
+  const routeMetaSelector = 'meta[property^="og:"], meta[name^="twitter:"], meta[name="robots"]';
+  document.head.querySelectorAll(routeMetaSelector).forEach((el) => el.remove());
+  nextDoc.head?.querySelectorAll(routeMetaSelector).forEach((el) => {
+    document.head.appendChild(document.importNode(el, true));
+  });
+}
+
+function findHashTarget(hash, scopeEl) {
+  if (!hash || hash === '#') return null;
+  let id = '';
+  try {
+    id = decodeURIComponent(hash.slice(1));
+  } catch {
+    id = hash.slice(1);
+  }
+  if (!id) return null;
+  const escaped = CSS.escape(id);
+  return scopeEl?.querySelector(`#${escaped}, [name="${escaped}"]`) || document.getElementById(id);
+}
+
 export function mountPjaxRouter({
   containerSelector = '#route-root',
   announcerEl = null,
@@ -67,10 +117,30 @@ export function mountPjaxRouter({
   if (!history.state?.arlKey) {
     history.replaceState({ ...history.state, arlKey: 'k0', arlIdx: 0 }, '', location.href);
   }
-  // Track the outgoing route key explicitly because popstate has already mutated history.state before firing!
+  // Track outgoing route key & document base path explicitly because popstate mutates history.state before firing
   let activeKey = history.state?.arlKey || 'k0';
+  let currentBasePath = `${location.pathname}${location.search}`;
 
   const runSwap = async (href, { isPop = false, targetIdx = navIndex + 1, targetKey = null } = {}) => {
+    const parsedUrl = new URL(href, location.href);
+    const nextBasePath = `${parsedUrl.pathname}${parsedUrl.search}`;
+
+    // Same-document popstate hash change (do not re-fetch or destroy route DOM)
+    if (isPop && nextBasePath === currentBasePath) {
+      const container = document.querySelector(containerSelector);
+      const hashEl = findHashTarget(parsedUrl.hash, container);
+      if (hashEl) {
+        hashEl.scrollIntoView({ behavior: 'auto', block: 'start' });
+        if (!hashEl.hasAttribute('tabindex')) hashEl.setAttribute('tabindex', '-1');
+        hashEl.focus({ preventScroll: true });
+      } else if (targetKey && scrollByKey.has(targetKey)) {
+        window.scrollTo(0, scrollByKey.get(targetKey));
+      }
+      if (targetKey) activeKey = targetKey;
+      navIndex = targetIdx;
+      return;
+    }
+
     scrollByKey.set(activeKey, window.scrollY);
     navAbort?.abort();
     navAbort = new AbortController();
@@ -79,7 +149,8 @@ export function mountPjaxRouter({
     document.documentElement.dataset.navDirection = direction;
 
     try {
-      const res = await fetch(href, { signal: navAbort.signal, headers: { 'X-Requested-With': 'pjax' } });
+      const fetchHref = `${parsedUrl.origin}${parsedUrl.pathname}${parsedUrl.search}`;
+      const res = await fetch(fetchHref, { signal: navAbort.signal, headers: { 'X-Requested-With': 'pjax' } });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const html = await res.text();
       const doc = new DOMParser().parseFromString(html, 'text/html');
@@ -91,33 +162,43 @@ export function mountPjaxRouter({
         // Dispose ALL old route observers, rAF loops, listeners & WebGL BEFORE replacing DOM!
         routeCleanup?.();
         currentContainer.replaceWith(nextContainer);
-        document.title = doc.title;
-
-        const nextMain = nextContainer.matches('main') ? nextContainer : nextContainer.querySelector('main');
-        if (nextMain) {
-          nextMain.setAttribute('tabindex', '-1');
-          nextMain.focus({ preventScroll: true });
-        }
-        if (announcerEl) announcerEl.textContent = doc.title ? `Navigated to ${doc.title}` : 'Page loaded';
+        syncDocumentMetadata(doc);
+        currentBasePath = nextBasePath;
 
         if (!isPop) {
           const nextKey = `k${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
           navIndex = targetIdx;
           activeKey = nextKey;
-          history.pushState({ arlKey: nextKey, arlIdx: navIndex }, '', href);
-          window.scrollTo(0, 0);
+          history.pushState({ arlKey: nextKey, arlIdx: navIndex }, '', parsedUrl.href);
         } else {
           navIndex = targetIdx;
-          activeKey = targetKey;
-          window.scrollTo(0, scrollByKey.get(targetKey) ?? 0);
+          activeKey = targetKey || activeKey;
         }
+
+        const hashTarget = findHashTarget(parsedUrl.hash, nextContainer);
+        if (isPop && scrollByKey.has(activeKey)) {
+          window.scrollTo(0, scrollByKey.get(activeKey));
+        } else if (hashTarget) {
+          hashTarget.scrollIntoView({ behavior: 'auto', block: 'start' });
+        } else {
+          window.scrollTo(0, 0);
+        }
+
+        const nextMain = nextContainer.matches('main') ? nextContainer : nextContainer.querySelector('main');
+        const focusTarget = hashTarget || nextMain;
+        if (focusTarget) {
+          if (!focusTarget.hasAttribute('tabindex')) focusTarget.setAttribute('tabindex', '-1');
+          focusTarget.focus({ preventScroll: true });
+        }
+        if (announcerEl) announcerEl.textContent = doc.title ? `Navigated to ${doc.title}` : 'Page loaded';
+
         routeCleanup = initRouteFn(nextContainer) || (() => {});
       };
 
       await navigateWithTransition(applyDom);
     } catch (err) {
       if (err?.name === 'AbortError') return; // Superseded cleanly by newer click
-      location.assign(href); // Graceful native MPA fallback on HTTP/network failure
+      location.assign(parsedUrl.href); // Graceful native MPA fallback on HTTP/network failure
     } finally {
       delete document.documentElement.dataset.navDirection;
     }

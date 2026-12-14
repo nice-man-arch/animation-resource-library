@@ -14,5 +14,43 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Run non-mutating upstream freshness check
-        run: node scripts/verify-catalogue.mjs --network --strict
+      - name: Run non-mutating strict upstream freshness check
+        id: freshness
+        run: |
+          set +e
+          REPORT_FILE="${RUNNER_TEMP:-/tmp}/freshness-report.json"
+          node scripts/verify-catalogue.mjs --network --strict --json > "$REPORT_FILE"
+          STATUS=$?
+          node -e '
+            const fs = require("fs");
+            const r = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+            const lines = [
+              "### Catalogue Freshness Summary",
+              `- Checked At: \`${r.checkedAt}\``,
+              `- Entries: \`${r.totalEntries}\` (schema \`${r.schemaVersion}\`)`,
+              `- Stale Entries (> ${r.maxAgeDays}d): \`${r.staleCount}\``,
+              `- Broken URLs / npm Lookups: \`${r.linkFailureCount}\``,
+              `- Unexpected npm Version Drifts: \`${r.unexpectedVersionDriftCount}\``,
+              `- Approved Version Exceptions Applied: \`${r.approvedVersionExceptionCount}\``,
+              `- Licence Review Alerts: \`${r.licenceAlertCount}\``,
+              `- Policy: ${r.policyNote}`,
+            ];
+            if (!r.strictPassed) {
+              lines.push(`- **FAILURE CONDITIONS:** \`${r.strictFailedConditions.join(", ")}\``);
+              for (const d of r.unexpectedVersionDrifts) {
+                lines.push(`  - Unexpected drift: \`${d.id}\` (\`${d.package}\`): recorded \`${d.recorded}\` -> latest \`${d.latest}\``);
+              }
+              for (const f of r.linkFailures) {
+                lines.push(`  - Broken URL: \`${f.id}.${f.field}\` (\`${f.status}\`) -> ${f.url}`);
+              }
+              for (const a of r.licenceAlerts) {
+                lines.push(`  - Licence alert: \`${a.id}\` -> ${a.note}`);
+              }
+            }
+            const md = lines.join("\n") + "\n";
+            console.log(md);
+            if (process.env.GITHUB_STEP_SUMMARY) {
+              fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md);
+            }
+          ' "$REPORT_FILE"
+          exit $STATUS

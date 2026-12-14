@@ -1,0 +1,5 @@
+{
+  "schema_version": "1.0.0",
+  "description": "Approved temporary npm version drift exceptions for verify-catalogue.mjs --strict. Entries never auto-suppress licence alerts and expire automatically after expires_on.",
+  "exceptions": []
+}
