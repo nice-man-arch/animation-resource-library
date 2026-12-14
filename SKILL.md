@@ -25,7 +25,7 @@ Offline-first website architecture & animation engineering skill across React, N
 2. **Strict Catalogue Lookup *(Only When Native APIs & Recipes Leave a Gap)*:**
    - Run `node <skill-dir>/scripts/lookup.mjs --framework <react|nextjs|vite|astro|vue|svelte|vanilla> --interaction <type> [--category <cat>] [--resource-kind <kind>] --perf <zero-runtime|lightweight|moderate|heavy-webgl-risk> --commercial-use <standard|saas-resell-ui|no-code-builder> --mode <auto|standalone|udi> [--deps <pkgs>] [--a11y-strict] [--permissive-only]` (run `--help` for full CLI enums/examples; invalid arguments exit `1`).
    - **No-Node Fallback:** Filter [catalogue/index.json](catalogue/index.json) directly (`standalone_eligible !== false` outside UDI mode; exclude `EXCLUDED`, `UNVERIFIED`, `PAID_FEATURE_REQUIRED`, and `discovery-only`), verify `resource_kind` + `commercial_constraints`, and load only the single matching `catalogue/*.md` sheet (max `3` candidates).
-3. **Audit & Verification:** Inspect upstream code/licence, clean up route observers/timers/WebGL, test keyboard focus, touch (`pointer: coarse`), and `prefers-reduced-motion`.
+3. **Audit & Verification:** Inspect upstream code/licence, clean up route observers/timers/WebGL, test keyboard focus, touch (`pointer: coarse`), and `prefers-reduced-motion`; optionally run `node <skill-dir>/scripts/inspect-site.mjs --url <url> --out <dir>` for desktop/mobile screenshots and rule checks (`TYP-01`/`TYP-02`/`LAY-01`/`MOT-01`).
 
 ## 3. Selective Reference Map *(Progressive Disclosure)*
 

@@ -8,14 +8,19 @@ on:
 
 jobs:
   structural-and-cli:
-    name: Layer 1, 2 & 5 (Zero-Dep Structural, CLI & Regressions)
-    runs-on: ubuntu-latest
+    name: Layer 1, 2 & 5 (Zero-Dep Structural, CLI & Regressions - ${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - run: node tests/validate.mjs
+      - run: node scripts/lookup.mjs --framework astro --interaction accordion --complexity low --mode standalone --json
       # PR CI uses 180-day window to avoid failing unrelated PRs; weekly freshness cron enforces 90-day SLA
       - run: node scripts/verify-catalogue.mjs --strict --max-age-days 180
 

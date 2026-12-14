@@ -1,6 +1,6 @@
 {
   "name": "animation-resource-library",
-  "version": "2.3.0",
+  "version": "2.3.1",
   "private": true,
   "type": "module",
   "description": "A free, cross-platform website design architecture and animation engineering skill for AI coding agents, with optional UDI integration.",
@@ -12,6 +12,7 @@
     "test:webkit": "node tests/browser.mjs --browser webkit --require-browser",
     "test:sites": "node tests/whole-site.mjs --require-browser",
     "test:frameworks": "node tests/frameworks.mjs --require-compilers",
+    "inspect": "node scripts/inspect-site.mjs",
     "verify:catalogue": "node scripts/verify-catalogue.mjs"
   },
   "devDependencies": {
