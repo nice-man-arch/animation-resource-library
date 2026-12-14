@@ -35,7 +35,7 @@ test('[Layer 1] SKILL.md valid YAML frontmatter, line budget <= 65, & progressiv
   const skill = readFileSync(join(ROOT, 'SKILL.md'), 'utf8');
   const lines = skill.split(/\r?\n/);
   assert.ok(lines.length <= 65, `SKILL.md has ${lines.length} lines (>65)`);
-  assert.match(skill, /^---\nname:\s*animation-resource-library\ndescription:/m);
+  assert.match(skill, /^---\r?\nname:\s*animation-resource-library\r?\ndescription:/m);
   assert.match(skill, /Standalone Mode/);
   assert.match(skill, /UDI-Integrated Mode/);
   assert.match(skill, /--resource-kind <kind>/);
@@ -162,12 +162,12 @@ test('[Layer 1+3 static] All 12 recipes have 10 sections, reduced-motion, valid 
       }
       assert.match(text, /prefers-reduced-motion/i, `${file} missing reduced-motion guidance`);
 
-      for (const m of text.matchAll(/```js\n([\s\S]*?)```/g)) {
+      for (const m of text.matchAll(/```js\r?\n([\s\S]*?)```/g)) {
         const jsPath = join(tmp, `${file}-${jsChecked++}.mjs`);
         writeFileSync(jsPath, m[1]);
         execFileSync('node', ['--check', jsPath], { stdio: 'pipe' });
       }
-      for (const m of text.matchAll(/```css\n([\s\S]*?)```/g)) {
+      for (const m of text.matchAll(/```css\r?\n([\s\S]*?)```/g)) {
         const css = m[1];
         assert.equal((css.match(/\{/g) || []).length, (css.match(/\}/g) || []).length, `Unbalanced CSS in ${file}`);
         cssChecked++;
