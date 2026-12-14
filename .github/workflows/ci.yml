@@ -19,7 +19,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node tests/validate.mjs
+      - run: node scripts/check-test-manifest.mjs validate
+      - run: node scripts/check-test-manifest.mjs udi-boundary
       - run: node scripts/lookup.mjs --framework astro --interaction accordion --complexity low --mode standalone --json
       # PR CI uses 180-day window to avoid failing unrelated PRs; weekly freshness cron enforces 90-day SLA
       - run: node scripts/verify-catalogue.mjs --strict --max-age-days 180
@@ -33,7 +34,7 @@ jobs:
         with:
           node-version: '22'
       - run: npm --prefix tests/framework-fixtures install
-      - run: node tests/frameworks.mjs --require-compilers
+      - run: node scripts/check-test-manifest.mjs frameworks --require-compilers
 
   browser-e2e-chromium:
     name: Browser E2E & Whole-Site (Chromium)
@@ -45,8 +46,14 @@ jobs:
           node-version: '22'
       - run: npm install
       - run: npx playwright-core install --with-deps chromium
-      - run: node tests/browser.mjs --browser chromium --require-browser
-      - run: node tests/whole-site.mjs --require-browser
+      - run: node scripts/check-test-manifest.mjs browser --browser chromium --require-browser --artifact-dir artifacts/chromium
+      - run: node scripts/check-test-manifest.mjs whole-site --require-browser --artifact-dir artifacts/whole-site
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: chromium-failure-artifacts
+          path: artifacts/
+          retention-days: 7
 
   browser-e2e-firefox:
     name: Browser E2E & Graceful Fallbacks (Firefox)
@@ -58,7 +65,13 @@ jobs:
           node-version: '22'
       - run: npm install
       - run: npx playwright-core install --with-deps firefox
-      - run: node tests/browser.mjs --browser firefox --require-browser
+      - run: node scripts/check-test-manifest.mjs browser --browser firefox --require-browser --artifact-dir artifacts/firefox
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: firefox-failure-artifacts
+          path: artifacts/firefox/
+          retention-days: 7
 
   browser-e2e-webkit:
     name: Browser E2E & Graceful Fallbacks (WebKit)
@@ -70,4 +83,10 @@ jobs:
           node-version: '22'
       - run: npm install
       - run: npx playwright-core install --with-deps webkit
-      - run: node tests/browser.mjs --browser webkit --require-browser
+      - run: node scripts/check-test-manifest.mjs browser --browser webkit --require-browser --artifact-dir artifacts/webkit
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: webkit-failure-artifacts
+          path: artifacts/webkit/
+          retention-days: 7

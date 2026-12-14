@@ -1,0 +1,10 @@
+{
+  "schema_version": "1.0.0",
+  "suites": {
+    "validate": { "script": "tests/validate.mjs", "expected": 15 },
+    "udi-boundary": { "script": "tests/udi-boundary.mjs", "expected": 4 },
+    "browser": { "script": "tests/browser.mjs", "expected": 13 },
+    "frameworks": { "script": "tests/frameworks.mjs", "expected": 4 },
+    "whole-site": { "script": "tests/whole-site.mjs", "expected": 9 }
+  }
+}

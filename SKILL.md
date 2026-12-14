@@ -1,5 +1,6 @@
 ---
 name: animation-resource-library
+version: "2.4.0"
 description: >-
   A free, cross-platform website design architecture and animation engineering skill for AI
   coding agents across Vanilla HTML/CSS/JS, Astro, React, Next.js, Vite, Vue, and Svelte, with
@@ -14,7 +15,7 @@ Offline-first website architecture & animation engineering skill across React, N
 ## 1. Operating Modes
 
 - **Standalone Mode *(Default when UDI is absent)*:** Operates independently without `DESIGN.md` or companion skills. Derives UX, route structure, asset direction, and restrained motion from the project; strictly excludes local UDI companion vaults (`--mode standalone`).
-- **UDI-Integrated Mode *(Only when UDI is installed)*:** UDI remains sole Design Director owning `DESIGN.md`, Animation Level (`0–4`), palette, typography, and approvals. Never launch a competing design interview or Decision Register.
+- **UDI-Integrated Mode *(Only when UDI is installed)*:** UDI remains sole Design Director owning `DESIGN.md`, Animation Level (`0–4`), palette, typography, and approvals. Never create/modify `DESIGN.md`, never run a competing design interview, and halt with `ARL_UDI_DECISION_CONFLICT:` if any required decision is missing or contradictory (see [udi-boundary.md](references/udi-boundary.md)).
 - **Core Discipline:** Build the simplest coherent site the task deserves (from single-document pages to PJAX/hybrid routes), check native CSS/WAAPI and local recipes first (`0` extra deps when native suffices), preserve third-party licences, and test real browser behaviour.
 
 ## 2. Three-Stage Workflow *(Load Only What Active Work Needs)*
@@ -32,6 +33,7 @@ Offline-first website architecture & animation engineering skill across React, N
 | File | Load Only When Needed |
 | :--- | :--- |
 | [references/site-experience-architecture.md](references/site-experience-architecture.md) | Routing architecture, direct URLs, PJAX vs MPA transitions, teardown & memory |
+| [references/udi-boundary.md](references/udi-boundary.md) | UDI-integrated input/output contract, write boundaries & `ARL_UDI_DECISION_CONFLICT:` |
 | [references/design-reference-sources.md](references/design-reference-sources.md) | Curated galleries, product UX & typography research sources + access limits |
 | [references/reference-analysis-framework.md](references/reference-analysis-framework.md) | 10-lens study & anti-cloning adaptation methodology |
 | [references/asset-direction.md](references/asset-direction.md) | Photography, illustration, icon, 3D, audio & font provenance + art direction |
