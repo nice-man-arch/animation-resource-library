@@ -41,14 +41,20 @@ export async function navigateWithTransition(commitUpdateFn) {
     try {
       commitUpdateFn();
     } catch (err) {
+      // Capture without re-throwing into startViewTransition (avoids uncaught pageerror in Firefox)
       callbackError = err;
-      throw err;
     }
   });
   vt.ready?.catch(() => {});
   vt.updateCallbackDone?.catch(() => {});
+  vt.finished?.catch(() => {});
   activeRouteTransition = vt;
   try {
+    await vt.updateCallbackDone;
+    if (callbackError) {
+      vt.skipTransition?.();
+      throw callbackError;
+    }
     await vt.finished;
   } catch (err) {
     // Re-throw DOM update callback errors so callers (e.g. PJAX) fall back natively instead of stranding!
