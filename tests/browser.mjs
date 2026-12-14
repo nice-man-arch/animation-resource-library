@@ -12,6 +12,22 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const requireBrowser = process.argv.includes('--require-browser');
 
+const VALID_BROWSERS = new Set(['chromium', 'firefox', 'webkit']);
+let targetBrowser = (process.env.ARL_BROWSER || 'chromium').toLowerCase();
+const browserFlagIdx = process.argv.indexOf('--browser');
+if (browserFlagIdx !== -1) {
+  const val = (process.argv[browserFlagIdx + 1] || '').toLowerCase();
+  if (!VALID_BROWSERS.has(val)) {
+    console.error(`Error: Invalid --browser "${process.argv[browserFlagIdx + 1] || ''}". Valid values: chromium, firefox, webkit.`);
+    process.exit(1);
+  }
+  targetBrowser = val;
+}
+if (!VALID_BROWSERS.has(targetBrowser)) {
+  console.error(`Error: Invalid ARL_BROWSER "${targetBrowser}". Valid values: chromium, firefox, webkit.`);
+  process.exit(1);
+}
+
 // Locate optional playwright / playwright-core without forcing runtime deps on skill users
 async function loadPlaywright() {
   const candidates = [
@@ -130,14 +146,20 @@ const browserStatus = {};
 let passed = 0;
 
 try {
-  const browser = await launchBrowser('chromium');
+  const browser = await launchBrowser(targetBrowser);
   if (browser.unavailable) {
-    throw new Error(`Chromium unavailable: ${browser.reason}`);
+    if (requireBrowser) {
+      throw new Error(`Requested browser "${targetBrowser}" unavailable: ${browser.reason}`);
+    }
+    console.log(`SKIPPED: Requested browser "${targetBrowser}" unavailable (${browser.reason}).`);
+    server.close();
+    process.exit(0);
   }
-  browserStatus.chromium = browser.version();
+  browserStatus[targetBrowser] = browser.version();
 
-  // Explicitly probe Firefox & WebKit rather than assuming cross-browser runs
-  for (const alt of ['firefox', 'webkit']) {
+  // Probe sibling engines explicitly so coverage is never overstated
+  for (const alt of ['chromium', 'firefox', 'webkit']) {
+    if (alt === targetBrowser) continue;
     const probe = await launchBrowser(alt);
     if (probe.unavailable) {
       browserStatus[alt] = `UNAVAILABLE (${probe.reason})`;
@@ -157,11 +179,28 @@ try {
       await fn(page, ctx);
       assert.deepEqual(errors, [], `Uncaught page errors in "${name}": ${errors.join('; ')}`);
       passed++;
-      console.log(`PASS [Chromium ${browserStatus.chromium}]: ${name}`);
+      console.log(`PASS [${targetBrowser} ${browserStatus[targetBrowser]}]: ${name}`);
     } finally {
       await ctx.close();
     }
   };
+
+  // Probe live Web Platform API support & document exact fallbacks in targetBrowser
+  await runTest('Platform capability probe & graceful fallback verification', async (page) => {
+    await page.setContent('<!doctype html><html><body><div id="p" popover="auto">Pop</div><dialog id="d"><p>Modal</p></dialog></body></html>');
+    const caps = await page.evaluate(() => ({
+      startViewTransition: typeof document.startViewTransition === 'function',
+      popoverApi: typeof HTMLElement.prototype.showPopover === 'function',
+      dialogModal: typeof HTMLDialogElement.prototype.showModal === 'function',
+      anchorPositioning: CSS.supports('anchor-name', '--a'),
+      interpolateSize: CSS.supports('interpolate-size', 'allow-keywords'),
+      scrollTimeline: CSS.supports('animation-timeline', 'scroll()'),
+      overflowClip: CSS.supports('overflow', 'clip'),
+    }));
+    assert.equal(caps.dialogModal, true, 'Expected <dialog>.showModal() support');
+    assert.equal(caps.overflowClip, true, 'Expected overflow: clip support');
+    browserStatus.capabilities = caps;
+  });
 
   // T1: Recipe 01 Scroll Reveal + Batch Cap + Reduced Motion
   const r1 = extractRecipe('staggered-scroll-reveals.md');
@@ -518,10 +557,10 @@ try {
     assert.equal(res.busyAfterError, null);
   });
 
-  // T13 & T14: Route-Aware PJAX Navigation, Direct Nested URLs, Refresh, Back/Forward, Scroll/Focus Restore, Interruptions & Cleanup
+  // T13 & T14: Route-Aware PJAX Navigation, Full Head Metadata, Cross-Route #Hash, Back/Forward, Interruptions & Fallback
   const pjaxShellCss = `
     body { margin: 0; font-family: system-ui, sans-serif; }
-    nav { position: sticky; top: 0; background: #fff; padding: 8px; }
+    nav { position: sticky; top: 0; background: #fff; padding: 8px; z-index: 5; }
     .spacer { height: 1400px; }
     .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   `;
@@ -529,7 +568,6 @@ try {
     import { mountPjaxRouter } from '/r56.mjs';
     window.__teardownCount = 0;
     window.__activeRafLoops = 0;
-    window.__unmountHooks = [];
     window.__cleanPjax = mountPjaxRouter({
       containerSelector: '#route-root',
       announcerEl: document.getElementById('route-announcer'),
@@ -557,7 +595,8 @@ try {
     servePage(
       path,
       `<nav aria-label="Site">
-         <a href="/site">Catalog</a>
+         <a href="/projects">Projects</a>
+         <a href="/projects/item#details" id="go-item-details">Item Details</a>
          <a href="/site/films/lighthouse" id="go-lighthouse">Lighthouse</a>
          <a href="/site/slow" id="go-slow">Slow</a>
          <a href="/site/fast" id="go-fast">Fast</a>
@@ -573,53 +612,104 @@ try {
       { title, ...opts }
     );
 
-  const siteHomeUrl = makeSitePage('/site', 'Studio — Catalog', 'Catalog', '<div class="spacer">Tall catalog</div>');
-  const siteNestedUrl = makeSitePage('/site/films/lighthouse', 'Lighthouse — Films', 'The Lighthouse');
+  const projectsUrl = makeSitePage(
+    '/projects',
+    'Projects — Index',
+    'Projects Index',
+    '<div class="spacer">Project Index Body</div>',
+    {
+      headExtra: [
+        `<meta name="description" content="Complete project catalogue index" />`,
+        `<link rel="canonical" href="${baseUrl}/projects" />`,
+        `<meta property="og:title" content="Projects — Index" />`,
+        `<meta name="robots" content="index,follow" />`,
+      ].join('\n'),
+    }
+  );
+  const projectItemUrl = makeSitePage(
+    '/projects/item',
+    'Project Item — Architecture',
+    'Timber Courtyard',
+    `<div class="spacer">Overview lead</div><section id="details"><h2>Technical Details</h2><p>Cross-laminated timber span specs.</p></section><a href="#top" id="same-hash">Top</a>`,
+    {
+      headExtra: [
+        `<meta name="description" content="Timber Courtyard architectural monograph and specs" />`,
+        `<link rel="canonical" href="${baseUrl}/projects/item" />`,
+        `<meta property="og:title" content="Project Item — Architecture" />`,
+      ].join('\n'),
+    }
+  );
+  const siteNestedUrl = makeSitePage('/site/films/lighthouse', 'Lighthouse — Films', 'The Lighthouse', '', {
+    headExtra: `<meta name="description" content="Lighthouse film entry" /><link rel="canonical" href="${baseUrl}/site/films/lighthouse" />`,
+  });
   makeSitePage('/site/slow', 'Slow — Films', 'Slow Film', '', { delayMs: 350 });
-  makeSitePage('/site/fast', 'Fast — Films', 'Fast Film', '', { delayMs: 10 });
+  makeSitePage('/site/fast', 'Fast — Films', 'Fast Film', '', {
+    delayMs: 10,
+    headExtra: `<meta name="description" content="Fast route target" /><link rel="canonical" href="${baseUrl}/site/fast" />`,
+  });
   makeSitePage('/site/broken', 'Server Error', 'Server Error', '', { status: 500 });
 
-  await runTest('Route Lifecycle: Direct nested URL, reload, true 404 & focus restoration', async (page) => {
+  await runTest('Route Lifecycle: Direct nested URL, hash load, reload, true 404 & focus restoration', async (page) => {
     await page.goto(siteNestedUrl);
     assert.equal(await page.title(), 'Lighthouse — Films');
     assert.equal(await page.textContent('h1'), 'The Lighthouse');
     await page.reload();
     assert.equal(await page.textContent('h1'), 'The Lighthouse');
-    const missing = await page.goto(`${baseUrl}/site/does-not-exist`);
+
+    await page.goto(`${projectItemUrl}#details`);
+    assert.equal(await page.title(), 'Project Item — Architecture');
+    assert.ok((await page.evaluate(() => window.scrollY)) > 500, 'Direct load with #details should scroll down to fragment');
+
+    const missing = await page.goto(`${baseUrl}/projects/does-not-exist`);
     assert.equal(missing.status(), 404);
   });
 
-  await runTest('Route Lifecycle: PJAX swap, rAF/listener cleanup, scroll & back/forward + abort interruption + fallback', async (page) => {
-    await page.goto(siteHomeUrl);
+  await runTest('Route Lifecycle: PJAX metadata sync, cross-route #hash, Back/Forward, rAF disposal & interruption fallback', async (page) => {
+    await page.goto(projectsUrl);
     await page.waitForFunction(() => window.__activeRafLoops === 1);
     await page.evaluate(() => window.scrollTo(0, 420));
 
-    // Forward PJAX swap to nested URL
-    await page.click('#go-lighthouse');
-    await page.waitForFunction(() => location.pathname === '/site/films/lighthouse');
-    assert.equal(await page.title(), 'Lighthouse — Films');
-    assert.equal(await page.evaluate(() => document.activeElement?.tagName), 'MAIN');
-    assert.equal(await page.textContent('#route-announcer'), 'Navigated to Lighthouse — Films');
+    // Cross-route hash navigation: /projects -> /projects/item#details
+    await page.click('#go-item-details');
+    await page.waitForFunction(() => location.pathname === '/projects/item' && location.hash === '#details');
+    assert.equal(await page.title(), 'Project Item — Architecture');
+    assert.equal(await page.getAttribute('meta[name="description"]', 'content'), 'Timber Courtyard architectural monograph and specs');
+    assert.equal(await page.getAttribute('link[rel="canonical"]', 'href'), `${baseUrl}/projects/item`);
+    assert.equal(await page.getAttribute('meta[property="og:title"]', 'content'), 'Project Item — Architecture');
+    assert.equal(await page.evaluate(() => document.querySelector('meta[name="robots"]')), null, 'Outgoing meta[name=robots] removed when absent on incoming route');
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'details');
+    assert.ok((await page.evaluate(() => window.scrollY)) > 500, 'Cross-route #details should scroll down to #details section');
+    assert.equal(await page.textContent('#route-announcer'), 'Navigated to Project Item — Architecture');
 
     // Old route rAF & listeners disposed cleanly (active loops stays 1, teardown incremented to 1)
     const afterSwap = await page.evaluate(() => ({
       activeRaf: window.__activeRafLoops,
       teardowns: window.__teardownCount,
-      scrollY: window.scrollY,
     }));
     assert.equal(afterSwap.activeRaf, 1);
     assert.equal(afterSwap.teardowns, 1);
-    assert.equal(afterSwap.scrollY, 0);
 
-    // Back restores previous URL, scroll position (~420), and disposes leaving route
+    // Back restores /projects URL, scrollY (~420), metadata, and disposes leaving route
     await page.goBack();
-    await page.waitForFunction(() => location.pathname === '/site' && window.__teardownCount === 2);
+    await page.waitForFunction(() => location.pathname === '/projects' && window.__teardownCount === 2);
     await page.waitForFunction(() => Math.abs(window.scrollY - 420) <= 5);
+    assert.equal(await page.title(), 'Projects — Index');
+    assert.equal(await page.getAttribute('meta[name="description"]', 'content'), 'Complete project catalogue index');
+    assert.equal(await page.getAttribute('link[rel="canonical"]', 'href'), `${baseUrl}/projects`);
+    assert.equal(await page.getAttribute('meta[name="robots"]', 'content'), 'index,follow');
+    assert.equal(await page.evaluate(() => document.activeElement?.tagName), 'MAIN');
     assert.equal(await page.evaluate(() => window.__activeRafLoops), 1);
 
-    // Forward returns cleanly
+    // Forward restores /projects/item#details cleanly
     await page.goForward();
-    await page.waitForFunction(() => location.pathname === '/site/films/lighthouse' && window.__teardownCount === 3);
+    await page.waitForFunction(() => location.pathname === '/projects/item' && location.hash === '#details' && window.__teardownCount === 3);
+    assert.ok((await page.evaluate(() => window.scrollY)) > 500);
+
+    // Non-hash forward swap to /site/films/lighthouse sets scrollY=0 & MAIN focus
+    await page.click('#go-lighthouse');
+    await page.waitForFunction(() => location.pathname === '/site/films/lighthouse' && window.__teardownCount === 4);
+    assert.equal(await page.evaluate(() => window.scrollY), 0);
+    assert.equal(await page.evaluate(() => document.activeElement?.tagName), 'MAIN');
 
     // Rapid click interruption: click /site/slow (350ms), immediately click /site/fast (10ms); slow fetch must abort
     await page.click('#go-slow');
@@ -629,6 +719,7 @@ try {
     await page.waitForTimeout(420); // wait longer than slow route's 350ms to verify aborted slow fetch never overwrites fast!
     assert.equal(await page.evaluate(() => location.pathname), '/site/fast');
     assert.equal(await page.textContent('h1'), 'Fast Film');
+    assert.equal(await page.getAttribute('meta[name="description"]', 'content'), 'Fast route target');
 
     // Error fallback: HTTP 500 falls back to hard document navigation cleanly
     await page.click('#go-broken');

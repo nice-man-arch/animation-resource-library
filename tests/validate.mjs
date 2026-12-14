@@ -2,8 +2,9 @@
 // Layer 1 (Structural), Layer 2 (CLI Behavioural Positive/Negative/Mode/Taxonomy), & Layer 5 (Regression) suite.
 // 100% zero external dependencies; always runs offline against local skill files.
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -372,5 +373,188 @@ test('[Layer 5 Regression D4+D5] Reconciled decision rules, route-lifecycle JS, 
   assert.match(r12, /\.sr-only/);
   assert.match(r12, /catch\s*\(/);
 });
+
+// =====================================================================
+// LAYER 2+5 CATALOGUE FRESHNESS CLI & STRICT DRIFT REGRESSIONS
+// =====================================================================
+const VERIFY = join(ROOT, 'scripts', 'verify-catalogue.mjs');
+const runVerifyRaw = (args, extraEnv = {}) =>
+  spawnSync('node', [VERIFY, ...args], {
+    cwd: ROOT,
+    encoding: 'utf8',
+    env: { ...process.env, ...extraEnv },
+  });
+
+const runVerifyAsync = (args, extraEnv = {}) =>
+  new Promise((resolvePromise) => {
+    const child = spawn('node', [VERIFY, ...args], {
+      cwd: ROOT,
+      env: { ...process.env, ...extraEnv },
+    });
+    let stdout = '';
+    let stderr = '';
+    child.stdout.on('data', (d) => { stdout += d; });
+    child.stderr.on('data', (d) => { stderr += d; });
+    child.on('close', (status) => resolvePromise({ status, stdout, stderr }));
+  });
+
+test('[Layer 2+5] verify-catalogue.mjs rejects unknown flags, bad --max-age-days & invalid exception args', () => {
+  const help = runVerifyRaw(['--help']);
+  assert.equal(help.status, 0);
+  assert.match(help.stdout, /--allow-version-drift/);
+
+  const badCalls = [
+    ['--bogus'],
+    ['-x'],
+    ['positional'],
+    ['--strict=true'],
+    ['--network', '--network'],
+    ['--max-age-days'],
+    ['--max-age-days', '0'],
+    ['--max-age-days', '-7'],
+    ['--max-age-days', '3.5'],
+    ['--max-age-days', 'abc'],
+    ['--max-age-days='],
+    ['--max-age-days', '30', '--max-age-days', '60'],
+    ['--allow-version-drift', ''],
+    ['--allow-version-drift', 'nonexistent-entry-id'],
+    ['--catalogue', join(tmpdir(), 'missing-catalogue-999.json')],
+    ['--exceptions', join(tmpdir(), 'missing-exceptions-999.json')],
+  ];
+  for (const args of badCalls) {
+    const r = runVerifyRaw(args);
+    assert.notEqual(r.status, 0, `Expected non-zero exit for verify-catalogue args [${args.join(' ')}]`);
+    assert.match(r.stderr, /Error:/);
+  }
+});
+
+// Asynchronous local HTTP mock test for --strict npm drift, exception expiry & licence non-mutation
+{
+  const tmp = mkdtempSync(join(tmpdir(), 'arl-verify-drift-'));
+  let mockLatest = '1.2.3';
+  let mockSpdx = 'MIT';
+  const server = createServer((req, res) => {
+    if (req.url === '/ok-url') {
+      res.writeHead(200, { 'Content-Type': 'text/plain' });
+      res.end('ok');
+      return;
+    }
+    if (req.url === '/npm/demo-pkg/latest') {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ name: 'demo-pkg', version: mockLatest, license: mockSpdx === 'GPL-3.0' ? 'GPL-3.0' : 'MIT' }));
+      return;
+    }
+    if (req.url === '/gh/repos/demo/pkg') {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ license: { spdx_id: mockSpdx } }));
+      return;
+    }
+    res.writeHead(404);
+    res.end('not found');
+  });
+
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const { port } = server.address();
+  const baseUrl = `http://127.0.0.1:${port}`;
+
+  try {
+    const fixtureCataloguePath = join(tmp, 'catalogue.json');
+    const fixtureCatalogueContent = JSON.stringify({
+      schema_version: '2.2.0',
+      last_verified: new Date().toISOString().slice(0, 10),
+      entries: [
+        {
+          id: 'demo-pkg',
+          name: 'Demo Package',
+          category: 'animation-engine',
+          resource_kind: 'animation-engine',
+          frameworks: ['vanilla'],
+          engine: 'native',
+          licence_class: 'PERMISSIVE',
+          licence_name: 'MIT License',
+          licence_url: `${baseUrl}/ok-url`,
+          source_url: `${baseUrl}/ok-url`,
+          repository_url: 'https://github.com/demo/pkg',
+          npm_package: 'demo-pkg',
+          version: '1.2.3',
+          last_verified: new Date().toISOString().slice(0, 10),
+        },
+      ],
+    }, null, 2);
+    writeFileSync(fixtureCataloguePath, fixtureCatalogueContent);
+    const emptyExcPath = join(tmp, 'exceptions-empty.json');
+    writeFileSync(emptyExcPath, JSON.stringify({ schema_version: '1.0.0', exceptions: [] }));
+
+    const env = { VERIFY_CATALOGUE_NPM_BASE: `${baseUrl}/npm`, VERIFY_CATALOGUE_GH_BASE: `${baseUrl}/gh` };
+    // Avoid blocking on https://github.com/demo/pkg URL check by swapping repository_url in a separate check or testing npm only:
+    // Use an entry without https://github.com repository_url for clean offline npm tests, and test gh SPDX separately on mock:
+    const offlineOnlyCat = JSON.parse(fixtureCatalogueContent);
+    offlineOnlyCat.entries[0].repository_url = '';
+    const offlineCatRaw = JSON.stringify(offlineOnlyCat, null, 2);
+    writeFileSync(fixtureCataloguePath, offlineCatRaw);
+
+    // 1. Matching npm version -> strict passes (exit 0)
+    let res = await runVerifyAsync(['--network', '--strict', '--json', '--catalogue', fixtureCataloguePath, '--exceptions', emptyExcPath], env);
+    assert.equal(res.status, 0, `Matching version should pass: ${res.stderr}`);
+    assert.equal(JSON.parse(res.stdout).strictPassed, true);
+
+    // 2. Unexpected npm version drift -> strict MUST fail (exit 1)
+    mockLatest = '1.3.0';
+    res = await runVerifyAsync(['--network', '--strict', '--json', '--catalogue', fixtureCataloguePath, '--exceptions', emptyExcPath], env);
+    assert.equal(res.status, 1, 'Unexpected npm version drift must fail --strict');
+    const driftReport = JSON.parse(res.stdout);
+    assert.equal(driftReport.unexpectedVersionDriftCount, 1);
+    assert.match(driftReport.strictFailedConditions.join(','), /unexpected_npm_version_drift=1/);
+
+    // 3. Approved exception via --allow-version-drift -> strict passes (exit 0)
+    res = await runVerifyAsync(['--network', '--strict', '--json', '--catalogue', fixtureCataloguePath, '--exceptions', emptyExcPath, '--allow-version-drift', 'demo-pkg'], env);
+    assert.equal(res.status, 0, `CLI exception should allow drift: ${res.stderr}`);
+    assert.equal(JSON.parse(res.stdout).approvedVersionExceptionCount, 1);
+
+    // 4. Approved exception via exceptions JSON -> strict passes when active, fails when expired
+    const activeExcPath = join(tmp, 'exceptions-active.json');
+    writeFileSync(activeExcPath, JSON.stringify({
+      schema_version: '1.0.0',
+      exceptions: [{
+        id: 'demo-pkg',
+        package: 'demo-pkg',
+        recorded: '1.2.3',
+        approved_latest: '1.3.0',
+        reason: 'Intentional hold pending major API audit',
+        approved_on: '2026-12-10',
+        expires_on: '2099-01-01',
+      }],
+    }));
+    res = await runVerifyAsync(['--network', '--strict', '--json', '--catalogue', fixtureCataloguePath, '--exceptions', activeExcPath], env);
+    assert.equal(res.status, 0, `Documented active exception should pass: ${res.stderr}`);
+    assert.equal(JSON.parse(res.stdout).approvedVersionExceptionCount, 1);
+
+    const expiredExcPath = join(tmp, 'exceptions-expired.json');
+    writeFileSync(expiredExcPath, JSON.stringify({
+      schema_version: '1.0.0',
+      exceptions: [{
+        id: 'demo-pkg',
+        package: 'demo-pkg',
+        recorded: '1.2.3',
+        approved_latest: '1.3.0',
+        reason: 'Expired exception test',
+        expires_on: '2020-01-01',
+      }],
+    }));
+    res = await runVerifyAsync(['--network', '--strict', '--json', '--catalogue', fixtureCataloguePath, '--exceptions', expiredExcPath], env);
+    assert.equal(res.status, 1, 'Expired exception must be ignored and fail --strict');
+    const expReport = JSON.parse(res.stdout);
+    assert.equal(expReport.expiredExceptionCount, 1);
+    assert.equal(expReport.unexpectedVersionDriftCount, 1);
+
+    // 5. Never mutate catalogue file or upgrade/downgrade licence automatically
+    assert.equal(readFileSync(fixtureCataloguePath, 'utf8'), offlineCatRaw);
+    passed++;
+    console.log('PASS: [Layer 2+5] verify-catalogue.mjs --strict fails on unexpected npm drift, honours exceptions, expires old exceptions, & never mutates files');
+  } finally {
+    server.close();
+    rmSync(tmp, { recursive: true, force: true });
+  }
+}
 
 console.log(`\nALL ${passed} LAYER 1/2/5 VALIDATION SUITES PASSED.`);
