@@ -4,10 +4,11 @@
 // When present (locally via FW_NODE_MODULES or tests/framework-fixtures/node_modules, or in CI),
 // runs TypeScript type-checking/transpilation, @vue/compiler-sfc, svelte/compiler, and real SSR renders.
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -50,6 +51,7 @@ const svelteServer = await import(pathToFileURL(join(resolvedModulesDir, 'svelte
   .catch(() => importPkg('svelte/server'));
 
 let passed = 0;
+let vueBrowserSrc = '';
 const tmp = mkdtempSync(join(tmpdir(), 'arl-fw-compile-'));
 
 try {
@@ -95,8 +97,9 @@ try {
     );
     assert.match(html, /class="card-grid"/);
     assert.match(html, /Timber Pavilion/);
+    assert.doesNotMatch(html, /opacity:\s*0/, 'SSR HTML must remain visible at first paint (never opacity:0 before hydration)');
     passed++;
-    console.log(`PASS [TypeScript ${ts.version} + React ${React.version}]: Compiled & SSR-executed GalleryWithSharedDetail / RevealCard`);
+    console.log(`PASS [TypeScript ${ts.version} + React ${React.version}]: Compiled, SSR-executed & verified first-paint visibility`);
   }
 
   // 2. Vue 3.5 SFC Compile (@vue/compiler-sfc) + Script Setup TypeScript Transpile + Real SSR Render
@@ -121,6 +124,7 @@ try {
       },
     });
     assert.ok(jsTranspiled.outputText.length > 0);
+    vueBrowserSrc = jsTranspiled.outputText;
     const vueOut = join(tmp, 'VueFlipGrid.mjs');
     writeFileSync(vueOut, jsTranspiled.outputText);
 
@@ -169,6 +173,142 @@ try {
     assert.match(rendered.body || rendered.html || '', /Acoustic Louver/);
     passed++;
     console.log(`PASS [Svelte ${svelteCompiler.VERSION} client+server]: Compiled & SSR-executed SvelteDisclosureAndFlip.svelte`);
+
+    // 4. Optional Live Browser Client-Side Hydration & Lifecycle Check (Vue 3 & Svelte 5) when Playwright is available
+    const pwCandidates = [
+      process.env.PW_MODULE_PATH,
+      join(ROOT, 'node_modules', 'playwright-core', 'index.mjs'),
+      join(ROOT, 'node_modules', 'playwright', 'index.mjs'),
+    ].filter(Boolean);
+    const pwPath = pwCandidates.find((p) => existsSync(p));
+    if (pwPath) {
+      const pw = await import(pathToFileURL(pwPath).href);
+      const chromiumExec =
+        process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ||
+        (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined);
+      const browser = await pw.chromium.launch({
+        ...(chromiumExec ? { executablePath: chromiumExec } : {}),
+        ...(process.env.CI ? { args: ['--no-sandbox'] } : {}),
+        headless: true,
+        timeout: 15000,
+      });
+
+      const svelteClientSrc = clientOut.js.code;
+      const mimeMap = { '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.html': 'text/html; charset=utf-8' };
+
+      const server = createServer((req, res) => {
+        const urlPath = (req.url || '/').split('?')[0];
+        if (urlPath === '/vue-comp.mjs') {
+          res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' });
+          res.end(vueBrowserSrc);
+          return;
+        }
+        if (urlPath === '/svelte-comp.mjs') {
+          res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' });
+          res.end(svelteClientSrc);
+          return;
+        }
+        if (urlPath === '/esm-env-browser.mjs') {
+          res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' });
+          res.end('export const BROWSER = true; export const DEV = false;');
+          return;
+        }
+        if (urlPath.startsWith('/nm/')) {
+          const rel = urlPath.slice('/nm/'.length);
+          let file = join(resolvedModulesDir, rel);
+          if (existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.js');
+          if (!existsSync(file) && existsSync(file + '.js')) file += '.js';
+          if (existsSync(file)) {
+            res.writeHead(200, { 'Content-Type': mimeMap[extname(file)] || 'text/javascript; charset=utf-8' });
+            res.end(readFileSync(file));
+            return;
+          }
+        }
+        if (urlPath === '/') {
+          res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+          res.end(`<!doctype html><html><head>
+            <script type="importmap">
+            {
+              "imports": {
+                "vue": "/nm/vue/dist/vue.esm-browser.js",
+                "svelte": "/nm/svelte/src/index-client.js",
+                "svelte/": "/nm/svelte/src/",
+                "svelte/internal/client": "/nm/svelte/src/internal/client/index.js",
+                "svelte/internal/disclose-version": "/nm/svelte/src/internal/disclose-version.js",
+                "svelte/animate": "/nm/svelte/src/animate/index.js",
+                "svelte/transition": "/nm/svelte/src/transition/index.js",
+                "#client/constants": "/nm/svelte/src/internal/client/constants.js",
+                "clsx": "/nm/clsx/dist/clsx.mjs",
+                "esm-env": "/esm-env-browser.mjs"
+              }
+            }
+            </script>
+          </head><body><div id="vue-root"></div><div id="svelte-root"></div></body></html>`);
+          return;
+        }
+        res.writeHead(404);
+        res.end('Not found');
+      });
+
+      await new Promise((r) => server.listen(0, '127.0.0.1', r));
+      const { port } = server.address();
+      try {
+        const ctx = await browser.newContext();
+        const page = await ctx.newPage();
+        const errors = [];
+        page.on('pageerror', (e) => errors.push(e.message));
+        await page.goto(`http://127.0.0.1:${port}/`);
+
+        // Mount & interact with Vue 3 SFC client component + reactive item reorder
+        const vueRes = await page.evaluate(async () => {
+          const { createApp, ref, h } = await import('vue');
+          const VueFlipGrid = (await import('/vue-comp.mjs')).default;
+          const items = ref([{ id: 'a', label: 'Alpha' }, { id: 'b', label: 'Beta' }]);
+          const app = createApp({ render: () => h(VueFlipGrid, { items: items.value }) });
+          app.mount('#vue-root');
+          const before = [...document.querySelectorAll('#vue-root li')].map((n) => n.textContent);
+          items.value = [{ id: 'b', label: 'Beta' }, { id: 'a', label: 'Alpha' }];
+          await new Promise((r) => setTimeout(r, 40));
+          const after = [...document.querySelectorAll('#vue-root li')].map((n) => n.textContent);
+          app.unmount();
+          return { before, after, afterUnmount: document.querySelectorAll('#vue-root li').length };
+        });
+        assert.deepEqual(vueRes.before, ['Alpha', 'Beta']);
+        assert.deepEqual(vueRes.after, ['Beta', 'Alpha']);
+        assert.equal(vueRes.afterUnmount, 0);
+
+        // Mount & click-interact with Svelte 5 Runes client component
+        const svelteRes = await page.evaluate(async () => {
+          const { mount, unmount, createRawSnippet } = await import('svelte');
+          const SvelteComp = (await import('/svelte-comp.mjs')).default;
+          const children = createRawSnippet(() => ({ render: () => '<p id="sv-body">Disclosure Content</p>' }));
+          const comp = mount(SvelteComp, {
+            target: document.getElementById('svelte-root'),
+            props: { items: [{ id: '1', label: 'Timber Frame' }], children },
+          });
+          const btn = document.querySelector('#svelte-root button');
+          const initialExp = btn.getAttribute('aria-expanded');
+          btn.click();
+          await new Promise((r) => setTimeout(r, 40));
+          const openExp = btn.getAttribute('aria-expanded');
+          const bodyVisible = Boolean(document.getElementById('sv-body'));
+          unmount(comp);
+          return { initialExp, openExp, bodyVisible, afterUnmount: document.querySelectorAll('#svelte-root button').length };
+        });
+        assert.equal(svelteRes.initialExp, 'false');
+        assert.equal(svelteRes.openExp, 'true');
+        assert.equal(svelteRes.bodyVisible, true);
+        assert.equal(svelteRes.afterUnmount, 0);
+        assert.deepEqual(errors, [], `Client framework errors: ${errors.join('; ')}`);
+
+        await ctx.close();
+        passed++;
+        console.log('PASS [Client DOM Hydration]: Vue 3 reactive reorder & Svelte 5 Runes click/disclosure/unmount');
+      } finally {
+        await browser.close();
+        server.close();
+      }
+    }
   }
 
   console.log(`\nALL ${passed} FRAMEWORK COMPILATION & SSR FIXTURE SUITES PASSED.`);

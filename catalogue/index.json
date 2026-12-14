@@ -381,13 +381,13 @@
       "version": "1.3.30 (npm latest on 2026-12-09)",
       "last_verified": "2026-12-10",
       "catalogue_doc": "catalogue/animation-engines.md",
-      "notes": "Optional Level 3-4 showcase scroll smoothing only. Must disable under reduced motion and touch pointers.",
+      "notes": "Optional expressive showcase scroll smoothing only. Must disable under reduced motion and touch pointers.",
       "provides": "Lightweight smooth wheel-scroll normalization synchronized with rAF / ScrollTrigger",
       "problems_solved": [
         "Cross-OS mouse-wheel inertia smoothing paired with heavy desktop scrollytelling"
       ],
       "best_use_cases": [
-        "Level 3-4 editorial showcases on desktop fine pointers only"
+        "Expressive editorial showcases on desktop fine pointers only"
       ],
       "interaction_types": [
         "scroll-scrub",
@@ -443,7 +443,7 @@
       "version": "0.83.2 (npm latest on 2026-12-09)",
       "last_verified": "2026-12-10",
       "catalogue_doc": "catalogue/animation-engines.md",
-      "notes": "Prefer over legacy lottie-web; self-host .wasm & lazy-load. Use only client-supplied or free assets\u2014never premium paid Lottie packs.",
+      "notes": "Prefer over legacy lottie-web; self-host .wasm & lazy-load. Use only client-supplied or free assets—never premium paid Lottie packs.",
       "provides": "Compressed ThorVG WASM player runtime for client-supplied .lottie and .json vector animations",
       "problems_solved": [
         "Playing pre-authored complex vector character/icon illustrations without heavy legacy lottie-web JS bundles"
@@ -598,7 +598,7 @@
       "accessibility_score": "high-aria",
       "install_method": "Copy single component TSX + npm install motion (+ @radix-ui when overlay)",
       "licence_scopes": {
-        "package_or_code": "MIT License (verified at ibelick/motion-primitives LICENCE.md on 2026-12-10; note British spelling LICENCE.md\u2014upstream README links broken /LICENSE.md and package.json sets private:true without license field)",
+        "package_or_code": "MIT License (verified at ibelick/motion-primitives LICENCE.md on 2026-12-10; note British spelling LICENCE.md—upstream README links broken /LICENSE.md and package.json sets private:true without license field)",
         "assets": "N/A",
         "templates_or_pro": "Pro kit excluded if/when offered separately",
         "hosted_service": "None"
@@ -646,7 +646,7 @@
         "Complex marketing connection beams, animated lists, device frames, and spot cards in React"
       ],
       "best_use_cases": [
-        "Persuade/marketing launches in React/Next.js after stripping upstream neon/glow styling"
+        "Marketing launches in React/Next.js after stripping upstream neon/glow styling"
       ],
       "interaction_types": [
         "reveal",
@@ -668,7 +668,7 @@
       },
       "commercial_constraints": [],
       "known_limitations": [
-        "Default aesthetic leans dark/AI-glow/marquee heavy\u2014must strip tokens; some effects add WebGL/canvas deps like cobe; Pro templates are paid"
+        "Default aesthetic leans dark/AI-glow/marquee heavy—must strip tokens; some effects add WebGL/canvas deps like cobe; Pro templates are paid"
       ],
       "maintenance_status": "active (repo pushed 2026-12-10)",
       "availability": "always",
@@ -701,7 +701,7 @@
       "version": "repo pushed 2026-12-06",
       "last_verified": "2026-12-10",
       "catalogue_doc": "catalogue/animated-components.md",
-      "notes": "Ships 4 flavors (JS-CSS, JS-TW, TS-CSS, TS-TW)\u2014useful when Tailwind is absent. Check engine matches project's single primary engine.",
+      "notes": "Ships 4 flavors (JS-CSS, JS-TW, TS-CSS, TS-TW)—useful when Tailwind is absent. Check engine matches project's single primary engine.",
       "provides": "Kinetic text, interactive cards, fluid docks, and Shader/WebGL backgrounds in 4 explicit stacks (JS-CSS, JS-TW, TS-CSS, TS-TW)",
       "problems_solved": [
         "React animated components WITHOUT requiring Tailwind CSS (JS-CSS/TS-CSS)",
@@ -734,7 +734,7 @@
         "resale-as-ui-kit-prohibited"
       ],
       "known_limitations": [
-        "Commons Clause blocks commercial UI-kit/builder resale; individual snippets vary wildly across motion, gsap, CSS, and @react-three/fiber\u2014audit GPU memory and primary engine conflict"
+        "Commons Clause blocks commercial UI-kit/builder resale; individual snippets vary wildly across motion, gsap, CSS, and @react-three/fiber—audit GPU memory and primary engine conflict"
       ],
       "maintenance_status": "active (repo pushed 2026-12-06)",
       "availability": "always",
@@ -832,10 +832,10 @@
       "version": "repo pushed 2026-12-04",
       "last_verified": "2026-12-10",
       "catalogue_doc": "catalogue/animated-components.md",
-      "notes": "Clean, low-motion SaaS/Operate-mode primitives (inputs, tables, dialogs, navigation) without landing-page glare.",
+      "notes": "Clean, low-motion operational SaaS primitives (inputs, tables, dialogs, navigation) without landing-page glare.",
       "provides": "High-craft, restrained React + Tailwind primitives (inputs, selects, tables, dialogs, tabs, switches) built on Radix / React Aria",
       "problems_solved": [
-        "Utilitarian Operate-mode SaaS forms, complex selectors, and accessible overlays without flashy marketing animation"
+        "Utilitarian operational SaaS forms, complex selectors, and accessible overlays without flashy marketing animation"
       ],
       "best_use_cases": [
         "SaaS dashboards",
@@ -923,7 +923,7 @@
       },
       "commercial_constraints": [],
       "known_limitations": [
-        "Inconsistent keyboard/reduced-motion rigor across snippets\u2014audit focus states and contrast manually before adopting"
+        "Inconsistent keyboard/reduced-motion rigor across snippets—audit focus states and contrast manually before adopting"
       ],
       "maintenance_status": "active (repo pushed 2026-12-09)",
       "availability": "always",
@@ -962,7 +962,7 @@
         "Giving Vue 3 and Nuxt apps native animated primitives without porting React JSX dependencies"
       ],
       "best_use_cases": [
-        "Nuxt/Vue Persuade & Experience landing sections",
+        "Nuxt/Vue marketing & expressive showcase landing sections",
         "Vue animated cards and text reveals"
       ],
       "interaction_types": [
@@ -1233,7 +1233,7 @@
       },
       "commercial_constraints": [],
       "known_limitations": [
-        "Designed for Astro documentation (`Read` mode)\u2014do not twist into marketing hero bloat"
+        "Designed for Astro documentation (`Read` mode)—do not twist into marketing hero bloat"
       ],
       "maintenance_status": "active (repo pushed 2026-12-09)",
       "availability": "always",
@@ -1327,10 +1327,10 @@
       "version": "repo pushed 2026-12-04",
       "last_verified": "2026-12-10",
       "catalogue_doc": "catalogue/templates.md",
-      "notes": "Operate-mode structural reference (Vite + TanStack Router + RTL dir support + Cmd+K palette + tables).",
+      "notes": "Operational admin structural reference (Vite + TanStack Router + RTL dir support + Cmd+K palette + tables).",
       "provides": "Vite + React + TanStack Router administrative dashboard architecture with Cmd+K palette, tables, RTL support, and auth screens",
       "problems_solved": [
-        "Structural Operate-mode admin workspace with accessible Radix focus management and RTL dir support"
+        "Structural operational admin workspace with accessible Radix focus management and RTL dir support"
       ],
       "best_use_cases": [
         "Dense SaaS admin dashboards, internal operational tools"
@@ -1391,7 +1391,7 @@
       "notes": "Next.js + Vite SaaS Admin + Landing structural reference using Base UI and TanStack Table.",
       "provides": "Next.js + Vite Base UI multi-view SaaS landing + operational dashboard template using TanStack Table & Recharts",
       "problems_solved": [
-        "Pairing Persuade landing architecture cleanly with an Operate SaaS dashboard shell in Base UI"
+        "Pairing marketing landing architecture cleanly with an operational SaaS dashboard shell in Base UI"
       ],
       "best_use_cases": [
         "Dual marketing + dashboard SaaS MVPs needing Base UI instead of Radix"
@@ -1414,7 +1414,7 @@
       },
       "commercial_constraints": [],
       "known_limitations": [
-        "Recharts renders SVG charts\u2014use Canvas alternatives if live data exceeds ~1k points"
+        "Recharts renders SVG charts—use Canvas alternatives if live data exceeds ~1k points"
       ],
       "maintenance_status": "active (repo pushed 2026-12-02)",
       "availability": "always",
@@ -1446,7 +1446,7 @@
       "version": "repo pushed 2026-12-08",
       "last_verified": "2026-12-10",
       "catalogue_doc": "catalogue/templates.md",
-      "notes": "Use for Next.js Commerce, Portfolio, and SaaS architecture patterns\u2014never treat entire directory as one uniform licence.",
+      "notes": "Use for Next.js Commerce, Portfolio, and SaaS architecture patterns—never treat entire directory as one uniform licence.",
       "provides": "Collection of Next.js App Router reference starters (Commerce, Portfolios, Auth, SaaS)",
       "problems_solved": [
         "Studying production Next.js routing, ISR, commerce cart flows, and metadata patterns"
@@ -1464,7 +1464,7 @@
       "accessibility_score": "audit-per-snippet",
       "install_method": "Inspect target subdirectory + verify its own package.json/LICENSE",
       "licence_scopes": {
-        "package_or_code": "Root lowercase license.md is MIT (Copyright 2023 Vercel, Inc., verified HTTP 200 on 2026-12-10); individual subdirectories vary (e.g. solutions/microfrontends carries MIT package.json without subdir LICENSE; linked vercel/nextjs-portfolio-starter has spdx None)\u2014verify target folder before copying",
+        "package_or_code": "Root lowercase license.md is MIT (Copyright 2023 Vercel, Inc., verified HTTP 200 on 2026-12-10); individual subdirectories vary (e.g. solutions/microfrontends carries MIT package.json without subdir LICENSE; linked vercel/nextjs-portfolio-starter has spdx None)—verify target folder before copying",
         "assets": "Inspect bundled images/logos per example folder",
         "templates_or_pro": "Some examples wire third-party paid SaaS backends (Shopify/Stripe/CMS)",
         "hosted_service": "Vercel deployment optional, not required"
@@ -1473,7 +1473,7 @@
         "per-repo-verification-required"
       ],
       "known_limitations": [
-        "Root uses lowercase license.md rather than LICENSE; subdirectories vary in LICENSE files and third-party backend deps (Shopify/Stripe/CMS)\u2014audit target subdirectory explicitly"
+        "Root uses lowercase license.md rather than LICENSE; subdirectories vary in LICENSE files and third-party backend deps (Shopify/Stripe/CMS)—audit target subdirectory explicitly"
       ],
       "maintenance_status": "active (repo pushed 2026-12-09; lowercase root license.md verified 2026-12-10)",
       "availability": "always",
@@ -1521,7 +1521,7 @@
       "accessibility_score": "audit-per-snippet",
       "install_method": "Audit target theme repo LICENSE + image/font licences first",
       "licence_scopes": {
-        "package_or_code": "UNCERTAIN DIRECTORY-WIDE: verified individual OSS repos include MIT starters (withastro/starlight, satnaing/astro-paper, onwidget/astrowind), but astro.build/themes lists mixed GPL, custom, and paid themes\u2014inspect target repo LICENSE directly",
+        "package_or_code": "UNCERTAIN DIRECTORY-WIDE: verified individual OSS repos include MIT starters (withastro/starlight, satnaing/astro-paper, onwidget/astrowind), but astro.build/themes lists mixed GPL, custom, and paid themes—inspect target repo LICENSE directly",
         "assets": "Bundled photos/fonts in individual themes frequently carry separate Unsplash/commercial terms",
         "templates_or_pro": "Directory mixes free OSS and paid Pro themes",
         "hosted_service": "None"
@@ -1569,7 +1569,7 @@
         "Optional manual browser visual inspiration only"
       ],
       "best_use_cases": [
-        "Outside zero-cost core\u2014do not wire MCP or API keys"
+        "Outside zero-cost core—do not wire MCP or API keys"
       ],
       "interaction_types": [
         "discovery-only"
@@ -1686,7 +1686,7 @@
         "Superseded cleanly by MIT Motion Primitives + Magic UI"
       ],
       "best_use_cases": [
-        "DO NOT USE\u2014excluded from free core"
+        "DO NOT USE—excluded from free core"
       ],
       "interaction_types": [
         "excluded"

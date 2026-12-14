@@ -307,6 +307,14 @@ test('[Layer 2] Framework aliases, Task A-F native-first, commercial & dep reuse
   assert.ok(docs.recommendedRecipes.includes('recipes/expand-collapse-disclosure.md'));
   assert.equal(docs.results[0].id, 'native-css-waapi');
 
+  const textNative = runLookupJson(['--framework', 'vanilla', '--interaction', 'text', '--complexity', 'low', '--mode', 'standalone']);
+  assert.equal(textNative.nativeSufficient, true);
+  assert.ok(textNative.recommendedRecipes.includes('recipes/text-typography-choreography.md'));
+
+  const parallaxNative = runLookupJson(['--framework', 'vanilla', '--interaction', 'parallax', '--complexity', 'low', '--mode', 'standalone']);
+  assert.equal(parallaxNative.nativeSufficient, true);
+  assert.ok(parallaxNative.recommendedRecipes.includes('recipes/scroll-parallax-storytelling.md'));
+
   const saas = runLookupJson(['--framework', 'react', '--category', 'animated-component', '--perf', 'lightweight', '--a11y-strict', '--mode', 'standalone']);
   assert.ok(saas.results.some((r) => r.id === 'motion-primitives' || r.id === 'origin-ui'));
   assert.ok(!saas.results.some((r) => r.id === 'react-bits' || r.id === 'magic-ui'));
@@ -549,8 +557,18 @@ test('[Layer 2+5] verify-catalogue.mjs rejects unknown flags, bad --max-age-days
 
     // 5. Never mutate catalogue file or upgrade/downgrade licence automatically
     assert.equal(readFileSync(fixtureCataloguePath, 'utf8'), offlineCatRaw);
+
+    // 6. npm license mismatch triggers licenceAlerts and fails --strict
+    mockLatest = '1.2.3';
+    mockSpdx = 'GPL-3.0';
+    res = await runVerifyAsync(['--network', '--strict', '--json', '--catalogue', fixtureCataloguePath, '--exceptions', emptyExcPath], env);
+    assert.equal(res.status, 1, 'Non-permissive npm license on PERMISSIVE entry must fail --strict');
+    const licReport = JSON.parse(res.stdout);
+    assert.equal(licReport.licenceAlertCount, 1);
+    assert.match(licReport.strictFailedConditions.join(','), /licence_alerts=1/);
+
     passed++;
-    console.log('PASS: [Layer 2+5] verify-catalogue.mjs --strict fails on unexpected npm drift, honours exceptions, expires old exceptions, & never mutates files');
+    console.log('PASS: [Layer 2+5] verify-catalogue.mjs --strict fails on unexpected npm drift, licence mismatch, honours/expires exceptions & never mutates');
   } finally {
     server.close();
     rmSync(tmp, { recursive: true, force: true });

@@ -370,7 +370,8 @@ const RECIPE_MAP = {
 
 const NATIVE_SOLVED = new Set([
   'reveal', 'stagger', 'dialog', 'popover', 'accordion', 'disclosure',
-  'page-transition', 'navigation', 'card', 'drag', 'loading', 'micro-interaction',
+  'page-transition', 'navigation', 'text', 'scroll-scrub', 'parallax',
+  'card', 'drag', 'loading', 'micro-interaction',
   ...(fw === 'vue' || fw === 'svelte' ? ['layout-reorder'] : []),
 ]);
 

@@ -193,6 +193,8 @@ if (existsSync(exceptionsPath)) {
 
 const npmBase = (process.env.VERIFY_CATALOGUE_NPM_BASE || 'https://registry.npmjs.org').replace(/\/+$/, '');
 const ghBase = (process.env.VERIFY_CATALOGUE_GH_BASE || 'https://api.github.com').replace(/\/+$/, '');
+const ghToken = process.env.GITHUB_TOKEN || process.env.GH_TOKEN || '';
+const PERMISSIVE_SPDX = new Set(['MIT', 'ISC', 'Apache-2.0', 'CC0-1.0', 'BSD-2-Clause', 'BSD-3-Clause', '0BSD']);
 
 const now = Date.now();
 const stale = [];
@@ -200,6 +202,7 @@ const linkFailures = [];
 const unexpectedVersionDrifts = [];
 const approvedVersionExceptions = [];
 const licenceAlerts = [];
+const githubChecks = { verified: 0, unknown: 0, unavailable: 0, failed: 0, entries: [] };
 
 for (const e of index.entries) {
   const verifiedMs = Date.parse(e.last_verified);
@@ -255,6 +258,13 @@ if (useNetwork) {
       } else {
         try {
           const meta = await r.res.json();
+          const npmLicense = typeof meta.license === 'string' ? meta.license.trim() : meta.license?.type || null;
+          if (e.licence_class === 'PERMISSIVE' && npmLicense && !PERMISSIVE_SPDX.has(npmLicense)) {
+            licenceAlerts.push({
+              id: e.id,
+              note: `PERMISSIVE entry returned npm license="${npmLicense}"; human review needed`,
+            });
+          }
           const recordedVer = (e.version || '').split(' ')[0];
           if (meta.version && recordedVer && meta.version !== recordedVer && /^\d+\.\d+\.\d+/.test(recordedVer)) {
             const fileExc = exceptionMap.get(e.id);
@@ -303,22 +313,39 @@ if (useNetwork) {
       const slug = e.repository_url.replace('https://github.com/', '').replace(/\/+$/, '');
       if (slug.split('/').length === 2) {
         const ghUrl = `${ghBase}/repos/${slug}`;
-        const r = await fetchWithTimeout(ghUrl, { Accept: 'application/vnd.github+json' });
+        const ghHeaders = {
+          Accept: 'application/vnd.github+json',
+          ...(ghToken ? { Authorization: `Bearer ${ghToken}` } : {}),
+        };
+        const r = await fetchWithTimeout(ghUrl, ghHeaders);
         if (r.ok) {
           try {
             const gh = await r.res.json();
             const spdx = gh.license?.spdx_id ?? null;
-            if (e.licence_class === 'PERMISSIVE' && spdx && !['MIT', 'ISC', 'Apache-2.0', 'CC0-1.0', 'BSD-2-Clause', 'BSD-3-Clause'].includes(spdx)) {
+            githubChecks.verified++;
+            githubChecks.entries.push({ id: e.id, status: 'verified', httpStatus: r.status, spdx });
+            if (e.licence_class === 'PERMISSIVE' && spdx && !PERMISSIVE_SPDX.has(spdx)) {
               licenceAlerts.push({ id: e.id, note: `PERMISSIVE entry returned GitHub SPDX=${spdx}; human review needed` });
             }
-          } catch {
-            // Unauthenticated GitHub rate limits/parse issues must never auto-alter licence classifications
+          } catch (err) {
+            githubChecks.failed++;
+            githubChecks.entries.push({ id: e.id, status: 'failed', httpStatus: r.status, error: err.message });
           }
         } else {
           try {
             await r.res?.body?.cancel();
           } catch {
             // ignore
+          }
+          if (r.status === 'ERR') {
+            githubChecks.unavailable++;
+            githubChecks.entries.push({ id: e.id, status: 'unavailable', httpStatus: r.status, error: r.error || '' });
+          } else if (r.status === 403 || r.status === 429) {
+            githubChecks.unknown++;
+            githubChecks.entries.push({ id: e.id, status: 'unknown', httpStatus: r.status, note: 'GitHub API rate-limited or auth required; set GITHUB_TOKEN' });
+          } else {
+            githubChecks.failed++;
+            githubChecks.entries.push({ id: e.id, status: 'failed', httpStatus: r.status });
           }
         }
       }
@@ -331,6 +358,7 @@ if (stale.length > 0) strictFailedConditions.push(`stale_entries=${stale.length}
 if (linkFailures.length > 0) strictFailedConditions.push(`broken_urls=${linkFailures.length}`);
 if (unexpectedVersionDrifts.length > 0) strictFailedConditions.push(`unexpected_npm_version_drift=${unexpectedVersionDrifts.length}`);
 if (licenceAlerts.length > 0) strictFailedConditions.push(`licence_alerts=${licenceAlerts.length}`);
+if (githubChecks.failed > 0) strictFailedConditions.push(`github_api_failures=${githubChecks.failed}`);
 
 const report = {
   checkedAt: new Date().toISOString(),
@@ -351,9 +379,10 @@ const report = {
   expiredExceptions,
   licenceAlertCount: licenceAlerts.length,
   licenceAlerts,
+  githubChecks,
   strictPassed: strictFailedConditions.length === 0,
   strictFailedConditions,
-  policyNote: 'Automated checks never auto-upgrade or mutate licence classifications from HTTP or package responses; human review required.',
+  policyNote: 'Automated checks never grant legal clearance or auto-upgrade licence classifications from HTTP or package responses; human review required.',
 };
 
 if (asJson) {
@@ -372,6 +401,10 @@ if (asJson) {
     if (expiredExceptions.length > 0) {
       console.log(`- Expired Version Exceptions Ignored: ${expiredExceptions.length}`);
       for (const exp of expiredExceptions) console.log(`  * ${exp.id}: expired_on=${exp.expires_on}`);
+    }
+    console.log(`- GitHub API Checks: verified=${githubChecks.verified}, unknown=${githubChecks.unknown}, unavailable=${githubChecks.unavailable}, failed=${githubChecks.failed}`);
+    for (const g of githubChecks.entries.filter((x) => x.status !== 'verified')) {
+      console.log(`  * ${g.id}: status=${g.status} (${g.httpStatus}${g.note ? ` — ${g.note}` : ''})`);
     }
     console.log(`- Licence Review Alerts: ${licenceAlerts.length}`);
     for (const a of licenceAlerts) console.log(`  * ${a.id}: ${a.note}`);

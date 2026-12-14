@@ -203,7 +203,7 @@ try {
     browserStatus.capabilities = caps;
   });
 
-  // T1: Recipe 01 Scroll Reveal + Batch Cap + Reduced Motion
+  // T1: Recipe 01 Scroll Reveal + Batch Cap + Dynamic Refresh + Fail-Open + Reduced Motion
   const r1 = extractRecipe('staggered-scroll-reveals.md');
   const url1 = servePage(
     '/r1',
@@ -214,11 +214,11 @@ try {
     r1.js
   );
 
-  await runTest('Recipe 01: Scroll reveals cap stagger <=225ms & cleanup cleanly', async (page) => {
+  await runTest('Recipe 01: Scroll reveals cap stagger <=225ms, refresh() dynamic nodes, fail-open & cleanup', async (page) => {
     await page.goto(url1);
     const initialOp = await page.evaluate(async () => {
       const mod = await import('/r1.mjs');
-      window.__cleanup = mod.mountBatchReveals(document);
+      window.__cleanup = mod.mountBatchReveals(document, { failOpenMs: 600 });
       return getComputedStyle(document.querySelector('[data-reveal]')).opacity;
     });
     assert.equal(initialOp, '0');
@@ -226,10 +226,22 @@ try {
     await page.waitForFunction(() => document.querySelectorAll('[data-reveal].is-visible').length === 8);
     const maxDelay = await page.evaluate(() => {
       const delays = [...document.querySelectorAll('[data-reveal]')].map((el) => parseInt(el.style.getPropertyValue('--reveal-delay') || '0', 10));
-      window.__cleanup();
       return Math.max(...delays);
     });
     assert.ok(maxDelay <= 225, `Expected capped delay <=225ms, got ${maxDelay}`);
+
+    // Dynamic node inserted below fold + fail-open reveals even if never scrolled into view
+    await page.evaluate(() => {
+      const li = document.createElement('li');
+      li.id = 'dyn-reveal';
+      li.setAttribute('data-reveal', '');
+      li.textContent = 'Dynamic Item';
+      li.style.marginTop = '3000px';
+      document.querySelector('.card-grid').appendChild(li);
+      window.__cleanup.refresh();
+    });
+    await page.waitForFunction(() => document.getElementById('dyn-reveal')?.classList.contains('is-visible'), { timeout: 2000 });
+    await page.evaluate(() => window.__cleanup());
   });
 
   await runTest('Recipe 01: prefers-reduced-motion keeps reveals immediately visible', async (page) => {
@@ -424,29 +436,35 @@ try {
     assert.equal(await page.evaluate(() => document.getElementById('mobile-nav').open), false);
   });
 
-  // T9: Recipe 09 Typography word split ARIA, double call idempotency & restore
+  // T9: Recipe 09 Typography word split ARIA, inline markup preservation, rAF fail-open & cleanup restore
   const r9 = extractRecipe('text-typography-choreography.md');
   const url9 = servePage('/r9', r9.html, r9.css, r9.js);
-  await runTest('Recipe 09: splitWordsSafely ARIA label, idempotency & cleanup restore', async (page) => {
+  await runTest('Recipe 09: splitWordsSafely preserves <em> markup, fails open if rAF stalls & restores HTML', async (page) => {
     await page.goto(url9);
     const res = await page.evaluate(async () => {
       const { splitWordsSafely } = await import('/r9.mjs');
-      const h1 = document.querySelector('[data-split-words]');
-      const clean = splitWordsSafely(h1);
-      splitWordsSafely(h1); // idempotent check
-      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-      const aria = h1.getAttribute('aria-label');
-      const masks = h1.querySelectorAll('.word-mask').length;
-      const hiddenAll = [...h1.querySelectorAll('.word-mask')].every((m) => m.getAttribute('aria-hidden') === 'true');
-      const visibleCount = h1.querySelectorAll('.word-inner.is-visible').length;
+      const h2 = document.querySelector('[data-split-words]');
+      // Stub rAF to simulate paused background-tab rAF so fail-open timer must reveal words
+      const origRaf = window.requestAnimationFrame;
+      window.requestAnimationFrame = () => 0;
+      const clean = splitWordsSafely(h2);
+      splitWordsSafely(h2); // idempotent check
+      await new Promise((r) => setTimeout(r, 200));
+      const aria = h2.getAttribute('aria-label');
+      const masks = h2.querySelectorAll('.word-mask').length;
+      const hasEm = Boolean(h2.querySelector('em'));
+      const hiddenAll = [...h2.querySelectorAll('.word-mask')].every((m) => m.getAttribute('aria-hidden') === 'true');
+      const visibleCount = h2.querySelectorAll('.word-inner.is-visible').length;
       clean();
-      return { aria, masks, hiddenAll, visibleCount, restored: h1.textContent };
+      window.requestAnimationFrame = origRaf;
+      return { aria, masks, hasEm, hiddenAll, visibleCount, restoredHtml: h2.innerHTML };
     });
     assert.equal(res.aria, 'Crafted motion systems.');
     assert.equal(res.masks, 3);
+    assert.equal(res.hasEm, true);
     assert.equal(res.hiddenAll, true);
     assert.equal(res.visibleCount, 3);
-    assert.equal(res.restored, 'Crafted motion systems.');
+    assert.equal(res.restoredHtml, 'Crafted <em>motion</em> systems.');
   });
 
   // T10 & T11: Recipe 10 pointer spotlight + Recipe 11 drag rail + AbortController teardown
@@ -602,6 +620,8 @@ try {
          <a href="/site/slow" id="go-slow">Slow</a>
          <a href="/site/fast" id="go-fast">Fast</a>
          <a href="/site/broken" id="go-broken">Broken</a>
+         <a href="/site/non-html" id="go-nonhtml">JSONDoc</a>
+         <a href="/site/throw-init" id="go-throw">ThrowInit</a>
        </nav>
        <p id="route-announcer" class="sr-only" aria-live="polite"></p>
        <div id="route-root">
@@ -649,6 +669,17 @@ try {
     headExtra: `<meta name="description" content="Fast route target" /><link rel="canonical" href="${baseUrl}/site/fast" />`,
   });
   makeSitePage('/site/broken', 'Server Error', 'Server Error', '', { status: 500 });
+  routes.set('/site/non-html', { type: 'application/json; charset=utf-8', body: '{"ok":true}', status: 200 });
+  makeSitePage('/site/throw-init', 'Recovered Native Route', 'Recovered Native', '', { status: 200 });
+
+  // Inject initRouteFn throw only on first PJAX swap attempt to verify ViewTransition error fallback
+  routes.set('/pjax-init.mjs', {
+    type: 'text/javascript; charset=utf-8',
+    body: routeScript.replace(
+      'initRouteFn: (container) => {',
+      'initRouteFn: (container) => {\n        if (location.pathname === "/site/throw-init" && !sessionStorage.getItem("nativeRecovered")) { sessionStorage.setItem("nativeRecovered", "1"); throw new Error("boom"); }'
+    ),
+  });
 
   await runTest('Route Lifecycle: Direct nested URL, hash load, reload, true 404 & focus restoration', async (page) => {
     await page.goto(siteNestedUrl);
@@ -726,6 +757,18 @@ try {
     await page.click('#go-broken');
     await page.waitForFunction(() => location.pathname === '/site/broken');
     assert.equal(await page.textContent('h1'), 'Server Error');
+
+    // Non-HTML document response & DOM callback throw inside startViewTransition must fall back natively (never strand!)
+    await page.goto(projectsUrl);
+    await page.click('#go-nonhtml');
+    await page.waitForFunction(() => location.pathname === '/site/non-html');
+    assert.match(await page.content(), /"ok":true/);
+
+    await page.goto(projectsUrl);
+    await page.evaluate(() => sessionStorage.removeItem('nativeRecovered'));
+    await page.click('#go-throw');
+    await page.waitForFunction(() => location.pathname === '/site/throw-init');
+    assert.equal(await page.textContent('h1'), 'Recovered Native');
   });
 
   await browser.close();
