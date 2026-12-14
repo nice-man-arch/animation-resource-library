@@ -3,7 +3,7 @@
 Covers: **Layout and list reordering** during filtering, sorting, and live tag removal.
 
 1. **Purpose & Intended Experience:** Keep the user's eye anchored on moving rows/cards when a filter, sort order, or tag toggle changes positions—instead of items teleporting abruptly.
-2. **When to Use:** Multi-column card sorting, dashboard filter pills, Kanban priority changes (`Operate` & `Experience` views).
+2. **When to Use:** Multi-column card sorting, dashboard filter pills, Kanban priority changes (interactive apps and showcase grids).
 3. **When NOT to Use:** Massive multi-hundred-row tables (**Heuristic:** batching synchronous `getBoundingClientRect()` reads/writes across dozens of dense rows in a single frame adds layout cost—restrict FLIP to visible viewport grids rather than full large tables).
 4. **Trigger:** State filter / sort control interaction (never continuous scroll).
 5. **Timing & Easing (With Reasoning):** `280ms cubic-bezier(0.22, 1, 0.36, 1)` (exponential ease-out). Reordered items glide briskly into place with zero spring oscillation so text stays legible right away.

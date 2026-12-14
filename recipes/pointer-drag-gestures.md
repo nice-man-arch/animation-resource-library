@@ -3,8 +3,8 @@
 Covers: **Drag and gesture interactions** and **Cursor interactions**.
 
 1. **Purpose & Intended Experience:** Provide tactile horizontal swipe/drag scrolling on galleries or comparison rails that feels native on touchscreens, works via keyboard arrow buttons on desktop, and optionally renders a fine-pointer label/follower without trapping scroll or touching phones.
-2. **When to Use:** Editorial horizontal image strips, before/after comparison sliders, desktop preview cursors (`Experience` mode).
-3. **When NOT to Use:** Vertically scrolled card grids (`Operate`), navigation menus, or any interaction lacking plain button/keyboard alternatives.
+2. **When to Use:** Editorial horizontal image strips, before/after comparison sliders, and desktop showcase cursors.
+3. **When NOT to Use:** Vertically scrolled operational card grids, navigation menus, or any interaction lacking plain button/keyboard alternatives.
 4. **Trigger:** Native scroll/touch swipe (`scroll-snap-type`), pointer capture drag (`pointerdown`/`pointermove` with `touch-action: pan-y`), and Prev/Next `<button>` controls.
 5. **Timing & Easing (With Reasoning):** Native inertial momentum (`scroll-behavior: smooth` on button clicks); cursor follower lerp `0.18` per frame (soft lag without feeling disconnected; stop `rAF` immediately when pointer rests `<= 0.5px` from target!).
 6. **Framework Compatibility:** Zero-dependency CSS Scroll Snap + Pointer Events across Vanilla, Astro, Vue, Svelte, React.

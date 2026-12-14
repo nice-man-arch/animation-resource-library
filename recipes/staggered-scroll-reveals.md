@@ -3,9 +3,9 @@
 Covers: **Staggered entrance animations** and **Scroll-triggered reveals**.
 
 1. **Purpose & Intended Experience:** Introduce grouped cards, editorial sections, or feature lists smoothly as they enter the viewport without making later items wait on earlier off-screen delays.
-2. **When to Use:** Card grids, multi-column feature breakdowns, or portfolio indices on `Persuade` / `Experience` pages.
-3. **When NOT to Use:** Above-the-fold hero content (never delay LCP behind an observer), dense documentation (`Read`), or live operational tables (`Operate`) where delayed row painting slows scanning.
-4. **Trigger:** `IntersectionObserver` (`threshold: 0.12`, rootMargin `-4% 0px`) intersecting viewport batches once (`unobserve` immediately).
+2. **When to Use:** Card grids, multi-column feature breakdowns, or portfolio indices on marketing and showcase pages.
+3. **When NOT to Use:** Above-the-fold hero content (never delay LCP behind an observer), dense documentation, or live operational tables where delayed row painting slows scanning.
+4. **Trigger:** `IntersectionObserver` (`threshold: 0.01`, rootMargin `-2% 0px`) with synchronous in-viewport reveal, dynamic-node `refresh()`, and fail-open fallback for elements that never intersect.
 5. **Timing & Easing (With Reasoning):** `380ms` duration, `cubic-bezier(0.22, 1, 0.36, 1)` ease-out with `45ms` stagger per visible sibling **reset per batch (`Math.min(batchIndex, 5) * 45ms`)**. Capping batch stagger prevents card #36 at the bottom of a long page from waiting `1.6s+` after scrolling into view. Displacement stays short (`14px` translateY) so typography never swims across the screen.
 6. **Framework Compatibility:** Vanilla HTML/CSS/JS, Astro, Vue 3/Nuxt, Svelte 5, React/Next.js.
 7. **Working Minimal Implementation (Zero External Dependencies):**
@@ -40,14 +40,19 @@ Covers: **Staggered entrance animations** and **Scroll-triggered reveals**.
 ```
 
 ```js
-// Vanilla / Astro / Vue onMounted / React useEffect controller with teardown
-export function mountBatchReveals(root = document) {
-  document.documentElement.classList.add('reveal-ready');
-  const els = [...root.querySelectorAll('[data-reveal]')];
-  if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    els.forEach((el) => el.classList.add('is-visible'));
+// Vanilla / Astro / Vue onMounted / React useEffect controller with dynamic refresh, fail-open, & teardown
+export function mountBatchReveals(root = document, { failOpenMs = 2200 } = {}) {
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const revealAll = (targets) => targets.forEach((el) => el.classList.add('is-visible'));
+
+  if (!('IntersectionObserver' in window) || reduced) {
+    revealAll([...root.querySelectorAll('[data-reveal]')]);
     return () => {};
   }
+
+  document.documentElement.classList.add('reveal-ready');
+  const observed = new WeakSet();
+
   const io = new IntersectionObserver((entries) => {
     let batchIndex = 0;
     for (const entry of entries) {
@@ -56,22 +61,55 @@ export function mountBatchReveals(root = document) {
       entry.target.classList.add('is-visible');
       io.unobserve(entry.target);
     }
-  }, { threshold: 0.12, rootMargin: '0px 0px -4% 0px' });
-  els.forEach((el) => io.observe(el));
-  return () => io.disconnect();
+  }, { threshold: 0.01, rootMargin: '0px 0px -2% 0px' });
+
+  const observeNew = () => {
+    const vh = window.innerHeight || document.documentElement.clientHeight;
+    let initialBatch = 0;
+    for (const el of root.querySelectorAll('[data-reveal]')) {
+      if (el.classList.contains('is-visible') || observed.has(el)) continue;
+      const rect = el.getBoundingClientRect();
+      // Reveal items already in or above the initial viewport synchronously
+      if (rect.top < vh * 0.98) {
+        el.style.setProperty('--reveal-delay', `${Math.min(initialBatch++, 5) * 45}ms`);
+        el.classList.add('is-visible');
+      } else {
+        observed.add(el);
+        io.observe(el);
+      }
+    }
+  };
+
+  observeNew();
+
+  // Fail-open guard: never leave elements stuck invisible if observer callbacks stall or container scrolls unusually
+  const failOpenTimer = setTimeout(() => {
+    revealAll([...root.querySelectorAll('[data-reveal]:not(.is-visible)')]);
+  }, failOpenMs);
+
+  const cleanup = () => {
+    clearTimeout(failOpenTimer);
+    io.disconnect();
+  };
+  cleanup.refresh = observeNew;
+  return cleanup;
 }
 ```
 
-**React (`Motion` `LazyMotion` `strict`) Variation (when already using `motion` — below-the-fold only; use `initial={false}` above the fold so SSR HTML stays visible):**
+**React (`Motion` `LazyMotion` `strict`) Variation (SSR-visible `initial={false}` until hydrated; below-the-fold only):**
 ```jsx
+import { useEffect, useState } from 'react';
 import { LazyMotion, MotionConfig, domAnimation, m } from 'motion/react';
 // Wrap once at app root: <LazyMotion features={domAnimation} strict><MotionConfig reducedMotion="user">
 export function RevealCard({ index = 0, children }) {
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => { setHydrated(true); }, []);
+
   return (
     <m.div
-      initial={{ opacity: 0, y: 14 }}
+      initial={hydrated ? { opacity: 0, y: 14 } : false}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.15 }}
+      viewport={{ once: true, amount: 0.1 }}
       transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1], delay: Math.min(index % 4, 3) * 0.045 }}
     >
       {children}

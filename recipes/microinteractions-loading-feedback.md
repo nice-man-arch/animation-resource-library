@@ -4,7 +4,7 @@ Covers: **Micro-interactions and state feedback** and **Loading and progress fee
 
 1. **Purpose & Intended Experience:** Deliver crisp confirmation on actions (save, copy, submit) without button width jumping when text switches to a loading indicator, plus honest determinate/indeterminate progress UI.
 2. **When to Use:** Async form submit buttons, copy-to-clipboard toggles, numeric counters, indeterminate/determinate file uploads.
-3. **When NOT to Use:** Decorative infinite shimmer placeholders left spinning >5s when actual error/timeout states should be shown, or rubbery bounce on utilitarian checkboxes (`Operate`).
+3. **When NOT to Use:** Decorative infinite shimmer placeholders left spinning >5s when actual error/timeout states should be shown, or rubbery bounce on utilitarian checkboxes in dense forms.
 4. **Trigger:** Click / `submit` / async promise lifecycle.
 5. **Timing & Easing (With Reasoning):** Tactile press detent `90ms ease` (`scale(0.98)`); state crossfade `160ms cubic-bezier(0.2, 0, 0, 1)`. Buttons must preserve their resting inline bounding box width while transitioning from `"Save"` to `"Saving..."` so adjacent controls never shift horizontally.
 6. **Framework Compatibility:** Pure CSS + HTML `<progress>` + tiny WAAPI/vanilla JS — works everywhere (Vanilla, Astro, Vue, Svelte, React).

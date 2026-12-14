@@ -4,7 +4,7 @@ Covers: **Navigation transitions** (active tab underline/pill, sticky header ada
 
 1. **Purpose & Intended Experience:** Communicate active location continuously across horizontal tabs or shrink header height smoothly once scrolled, without shifting page flow underneath.
 2. **When to Use:** Tab bars, segmented filter controls, marketing/docs headers, mobile drawer navigation.
-3. **When NOT to Use:** Do not auto-hide sticky headers aggressively on scroll-up/down inside dense dashboards (`Operate`), where constant chrome jumping harms target accuracy.
+3. **When NOT to Use:** Do not auto-hide sticky headers aggressively on scroll-up/down inside dense operational dashboards, where constant chrome jumping harms target accuracy.
 4. **Trigger:** Tab selection click / Arrow key focus switch; `IntersectionObserver` sentinel crossing top `1px` line.
 5. **Timing & Easing (With Reasoning):** Tab pill glide `220ms cubic-bezier(0.22, 1, 0.36, 1)` (fast enough to chase rapid ArrowLeft/ArrowRight switches without lagging); sticky header transition `200ms ease`.
 6. **Framework Compatibility:** Zero-JS CSS Anchor Positioning / sentinel + `<dialog>` drawer (Vanilla, Astro, Vue, Svelte, React); optional React `Motion` `<m.span layoutId>` or Svelte `crossfade`.

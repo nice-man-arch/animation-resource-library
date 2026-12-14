@@ -3,8 +3,8 @@
 Covers: **Parallax and scroll storytelling** plus reading progress indicators.
 
 1. **Purpose & Intended Experience:** Link scroll position deterministically to subtle vertical parallax depth, sticky stage progression, or a top reading progress bar with zero wheel-jacking.
-2. **When to Use:** Editorial case studies, longform feature narratives (`Persuade` / `Experience`), long article reading indicators.
-3. **When NOT to Use:** Dense forms, data tables (`Operate`), mobile-heavy e-commerce feeds where pinned traps steal scroll gestures.
+2. **When to Use:** Editorial case studies, longform feature narratives, and long article reading indicators.
+3. **When NOT to Use:** Dense operational forms, data tables, or mobile-heavy e-commerce feeds where pinned traps steal scroll gestures.
 4. **Trigger:** Document or nearest ancestor scroll progress (`animation-timeline: scroll()` / `view-timeline`).
 5. **Timing & Easing (With Reasoning):** Always `linear` timing function when scrubbed directly by `animation-timeline`. Scroll-linked easing compounds user scroll acceleration and makes pages feel rubbery. Keep parallax displacement modest (`-6%` to `+6%` on `scale(1.12)` cropped media—never expose blank gutters).
 6. **Framework Compatibility:** Pure CSS `@supports (animation-timeline: scroll())` across all frameworks; React/Vanilla `GSAP ScrollTrigger` variation when pinned multi-beat storytelling is required.
@@ -42,7 +42,7 @@ Covers: **Parallax and scroll storytelling** plus reading progress indicators.
 }
 ```
 
-**Multi-Beat Pinned Storytelling (When CSS `view-timeline` Isn't Enough — GSAP `ScrollTrigger`):**
+**Multi-Beat Pinned Storytelling (When CSS `view-timeline` Isn't Enough — GSAP `ScrollTrigger`, Keyboard/SR Accessible):**
 ```js
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -52,17 +52,43 @@ export function mountPinnedStory(stageEl, panelEls) {
   const mm = gsap.matchMedia();
   // Illustrative desktop viewport width >= 900px & reduced-motion guard; tune breakpoint per layout
   mm.add('(prefers-reduced-motion: no-preference) and (min-width: 900px)', () => {
+    const syncInert = (activeIdx) => {
+      panelEls.forEach((p, idx) => {
+        const active = idx === activeIdx;
+        p.inert = !active;
+        p.setAttribute('aria-hidden', active ? 'false' : 'true');
+      });
+    };
+    syncInert(0);
+
     const tl = gsap.timeline({
-      scrollTrigger: { trigger: stageEl, start: 'top top', end: '+=1600', pin: true, scrub: 0.6 },
+      scrollTrigger: {
+        trigger: stageEl,
+        start: 'top top',
+        end: '+=1600',
+        pin: true,
+        scrub: 0.6,
+        onUpdate: (self) => {
+          const idx = Math.min(panelEls.length - 1, Math.floor(self.progress * panelEls.length));
+          syncInert(idx);
+        },
+      },
     });
     panelEls.forEach((panel, i) => {
-      if (i > 0) tl.fromTo(panel, { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 1 });
+      if (i > 0) tl.fromTo(panel, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 1 });
     });
+
+    return () => {
+      panelEls.forEach((p) => {
+        p.inert = false;
+        p.removeAttribute('aria-hidden');
+      });
+    };
   });
   return () => mm.revert();
 }
 ```
 
-8. **Accessibility & Reduced-Motion Behaviour:** On `@media (prefers-reduced-motion: reduce)` or small screens (`< 900px`), unpin sticky scenes into normal static vertical flow (`mm.add` automatically reverts cleanly) so screen magnifiers and mobile touch readers are never trapped.
+8. **Accessibility & Reduced-Motion Behaviour:** On `@media (prefers-reduced-motion: reduce)` or small screens (`< 900px`), unpin sticky scenes into normal static vertical flow (`mm.add` automatically clears `inert`/`aria-hidden` and reverts GSAP inline styles) so screen magnifiers and mobile touch readers are never trapped. Also provide non-pinned anchor links or previous/next controls if a pinned sequence contains interactive elements.
 9. **Performance Considerations:** CSS `scroll()`/`view-timeline` runs off the main thread cleanly for `transform` (`translate3d` / `scaleX`). Never attach `window.addEventListener('scroll', ...)` running DOM layout measurements per frame.
 10. **Optional Library Enhancement:** Use **GSAP (`gsap`)** + `ScrollTrigger` (`PERMISSIVE_WITH_CONDITIONS` — not for competing visual animation editors) for coordinated multi-chapter pinning; add **Lenis** (`MIT`) only if desktop wheel inertia is explicitly approved (`never` on touch/docs/SaaS).

@@ -12,11 +12,16 @@ export interface GalleryItem {
 const SPRING = { type: 'spring' as const, stiffness: 380, damping: 34 };
 
 export function RevealCard({ index = 0, children }: { index?: number; children: React.ReactNode }) {
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => {
+    setHydrated(true);
+  }, []);
+
   return (
     <m.div
-      initial={{ opacity: 0, y: 14 }}
+      initial={hydrated ? { opacity: 0, y: 14 } : false}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.15 }}
+      viewport={{ once: true, amount: 0.1 }}
       transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1], delay: Math.min(index % 4, 3) * 0.045 }}
     >
       {children}

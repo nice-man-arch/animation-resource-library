@@ -6,7 +6,7 @@ Covers: **Page transitions** across multi-page static sites (MPA), client router
 
 1. **Purpose & Intended Experience:** Soften abrupt full-screen flashes between routes while keeping navigation snappy and bookmarkable.
 2. **When to Use:** Editorial storytelling sites, portfolios, documentation chapter jumps (fast subtle crossfade `<= 160ms`).
-3. **When NOT to Use:** High-frequency operational dashboards (`Operate`) where clicking sidebar views 30 times/hour makes any fullscreen crossfade feel like input latency.
+3. **When NOT to Use:** High-frequency operational dashboards where clicking sidebar views 30 times/hour makes any fullscreen crossfade feel like input latency.
 4. **Trigger:** Same-origin link navigation (`@view-transition`) or client router state update (`document.startViewTransition`).
 5. **Timing & Easing (With Reasoning):** `160–220ms` (`140ms` on docs/apps) linear opacity crossfade or subtle `8px` vertical exit/entry (`cubic-bezier(0.2, 0, 0, 1)`). Long `500ms+` route curtains actively delay user interaction while snapshot captures lock pointer events.
 6. **Framework Compatibility:** Pure MPA HTML/CSS (`@view-transition`), Astro `<ClientRouter />`, Vanilla/React/Vue/Svelte `document.startViewTransition`.
@@ -29,20 +29,34 @@ Covers: **Page transitions** across multi-page static sites (MPA), client router
 ```js
 let activeRouteTransition = null;
 
-export function navigateWithTransition(commitUpdateFn) {
+export async function navigateWithTransition(commitUpdateFn) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (!document.startViewTransition || reduced) {
     commitUpdateFn();
-    return Promise.resolve();
+    return;
   }
   activeRouteTransition?.skipTransition?.();
-  const vt = document.startViewTransition(() => commitUpdateFn());
+  let callbackError = null;
+  const vt = document.startViewTransition(() => {
+    try {
+      commitUpdateFn();
+    } catch (err) {
+      callbackError = err;
+      throw err;
+    }
+  });
   vt.ready?.catch(() => {});
   vt.updateCallbackDone?.catch(() => {});
   activeRouteTransition = vt;
-  return vt.finished.catch(() => {}).finally(() => {
+  try {
+    await vt.finished;
+  } catch (err) {
+    // Re-throw DOM update callback errors so callers (e.g. PJAX) fall back natively instead of stranding!
+    if (callbackError) throw callbackError;
+    if (err?.name !== 'AbortError') throw err;
+  } finally {
     if (activeRouteTransition === vt) activeRouteTransition = null;
-  });
+  }
 }
 ```
 *(In **React**, wrap `commitUpdateFn` inside `flushSync(() => setState(...))` so DOM reflects the new route synchronously inside the `startViewTransition` callback; in **Astro**, drop `<ClientRouter />` in the `<head>` layout.)*
@@ -148,34 +162,50 @@ export function mountPjaxRouter({
     const direction = isPop && targetIdx < navIndex ? 'back' : 'forward';
     document.documentElement.dataset.navDirection = direction;
 
+    let fallbackHref = parsedUrl.href;
     try {
       const fetchHref = `${parsedUrl.origin}${parsedUrl.pathname}${parsedUrl.search}`;
       const res = await fetch(fetchHref, { signal: navAbort.signal, headers: { 'X-Requested-With': 'pjax' } });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+      // Respect redirects and bail natively if redirected cross-origin or to non-HTML content (e.g. PDF/JSON)
+      const resolvedUrl = new URL(res.url || fetchHref, location.href);
+      if (parsedUrl.hash && !resolvedUrl.hash) resolvedUrl.hash = parsedUrl.hash;
+      fallbackHref = resolvedUrl.href;
+      if (resolvedUrl.origin !== location.origin) {
+        location.assign(fallbackHref);
+        return;
+      }
+      const contentType = (res.headers.get('content-type') || '').toLowerCase();
+      if (!contentType.includes('text/html') && !contentType.includes('application/xhtml+xml')) {
+        throw new Error(`Unsupported content-type: ${contentType || 'unknown'}`);
+      }
+
       const html = await res.text();
       const doc = new DOMParser().parseFromString(html, 'text/html');
       const nextContainer = doc.querySelector(containerSelector);
       const currentContainer = document.querySelector(containerSelector);
       if (!nextContainer || !currentContainer) throw new Error('Missing container');
 
+      const resolvedBasePath = `${resolvedUrl.pathname}${resolvedUrl.search}`;
       const applyDom = () => {
         // Dispose ALL old route observers, rAF loops, listeners & WebGL BEFORE replacing DOM!
         routeCleanup?.();
         currentContainer.replaceWith(nextContainer);
         syncDocumentMetadata(doc);
-        currentBasePath = nextBasePath;
+        currentBasePath = resolvedBasePath;
 
         if (!isPop) {
           const nextKey = `k${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
           navIndex = targetIdx;
           activeKey = nextKey;
-          history.pushState({ arlKey: nextKey, arlIdx: navIndex }, '', parsedUrl.href);
+          history.pushState({ arlKey: nextKey, arlIdx: navIndex }, '', resolvedUrl.href);
         } else {
           navIndex = targetIdx;
           activeKey = targetKey || activeKey;
         }
 
-        const hashTarget = findHashTarget(parsedUrl.hash, nextContainer);
+        const hashTarget = findHashTarget(resolvedUrl.hash, nextContainer);
         if (isPop && scrollByKey.has(activeKey)) {
           window.scrollTo(0, scrollByKey.get(activeKey));
         } else if (hashTarget) {
@@ -198,7 +228,7 @@ export function mountPjaxRouter({
       await navigateWithTransition(applyDom);
     } catch (err) {
       if (err?.name === 'AbortError') return; // Superseded cleanly by newer click
-      location.assign(parsedUrl.href); // Graceful native MPA fallback on HTTP/network failure
+      location.assign(fallbackHref); // Graceful native MPA fallback on HTTP/network/DOM-swap failure
     } finally {
       delete document.documentElement.dataset.navDirection;
     }
