@@ -3,7 +3,7 @@
 // Builds real multi-page / single-page / PJAX fixtures adhering to skill architecture rules and audits:
 // landmarks, 320px/1280px overflow, URL routing, direct nested reloads, restraint on SaaS/docs, and reduced motion.
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
@@ -11,6 +11,10 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const requireBrowser = process.argv.includes('--require-browser');
+const asJson = process.argv.includes('--json');
+const artIdx = process.argv.indexOf('--artifact-dir');
+const artifactDir = artIdx !== -1 && process.argv[artIdx + 1] ? resolve(process.cwd(), process.argv[artIdx + 1]) : null;
+if (artifactDir) mkdirSync(artifactDir, { recursive: true });
 
 async function loadPlaywright() {
   const candidates = [
@@ -28,11 +32,14 @@ async function loadPlaywright() {
 
 const pw = await loadPlaywright();
 if (!pw) {
+  const msg = 'SKIPPED: Optional devDependency playwright/playwright-core not installed.';
   if (requireBrowser) {
-    console.error('ERROR: playwright/playwright-core not installed.');
+    if (asJson) console.log(JSON.stringify({ suite: 'whole-site', passed: 0, failed: 1, skipped: 0, executed: 0, skippedReasons: [], error: msg }, null, 2));
+    else console.error(`ERROR: ${msg}`);
     process.exit(1);
   }
-  console.log('SKIPPED: Optional devDependency playwright/playwright-core not installed.');
+  if (asJson) console.log(JSON.stringify({ suite: 'whole-site', passed: 0, failed: 0, skipped: 1, executed: 0, skippedReasons: [msg] }, null, 2));
+  else console.log(msg);
   process.exit(0);
 }
 
@@ -169,34 +176,54 @@ const browser = await pw.chromium.launch({
   headless: true,
   timeout: 15000,
 });
-let passed = 0;
 
+let passed = 0;
 try {
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
   page.setDefaultTimeout(5000);
+  let failed = 0;
+  const results = [];
 
   const checkArchetype = async (path, label) => {
-    for (const vp of [{ width: 1280, height: 800 }, { width: 320, height: 640 }]) {
-      await page.setViewportSize(vp);
-      const errors = [];
-      page.once('pageerror', (e) => errors.push(e.message));
-      const resp = await page.goto(`${baseUrl}${path}`);
-      assert.equal(resp.status(), 200, `${label} failed HTTP 200`);
-      const metrics = await page.evaluate(() => ({
-        overflowX: document.documentElement.scrollWidth > document.documentElement.clientWidth,
-        hasMain: Boolean(document.querySelector('main')),
-        hasH1: Boolean(document.querySelector('h1')),
-        titleLen: document.title.trim().length,
-      }));
-      assert.equal(errors.length, 0, `${label} had JS error`);
-      assert.equal(metrics.overflowX, false, `${label} overflowed horizontally at ${vp.width}px`);
-      assert.equal(metrics.hasMain, true, `${label} missing <main>`);
-      assert.equal(metrics.hasH1, true, `${label} missing <h1>`);
-      assert.ok(metrics.titleLen > 0, `${label} missing <title>`);
+    const pageErrors = [];
+    const consoleErrors = [];
+    const onPageErr = (e) => pageErrors.push(e.message);
+    const onConsole = (m) => { if (m.type() === 'error') consoleErrors.push(m.text()); };
+    page.on('pageerror', onPageErr);
+    page.on('console', onConsole);
+    try {
+      for (const vp of [{ width: 1280, height: 800 }, { width: 320, height: 640 }]) {
+        await page.setViewportSize(vp);
+        const resp = await page.goto(`${baseUrl}${path}`);
+        assert.equal(resp.status(), 200, `${label} failed HTTP 200`);
+        const metrics = await page.evaluate(() => ({
+          overflowX: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+          hasMain: Boolean(document.querySelector('main')),
+          hasH1: Boolean(document.querySelector('h1')),
+          titleLen: document.title.trim().length,
+        }));
+        assert.equal(pageErrors.length, 0, `${label} had JS error`);
+        assert.equal(metrics.overflowX, false, `${label} overflowed horizontally at ${vp.width}px`);
+        assert.equal(metrics.hasMain, true, `${label} missing <main>`);
+        assert.equal(metrics.hasH1, true, `${label} missing <h1>`);
+        assert.ok(metrics.titleLen > 0, `${label} missing <title>`);
+      }
+      passed++;
+      results.push({ name: label, status: 'PASS' });
+      if (!asJson) console.log(`PASS [Whole-Site Archetype]: ${label}`);
+    } catch (err) {
+      failed++;
+      results.push({ name: label, status: 'FAIL', error: err.message, pageErrors, consoleErrors });
+      if (artifactDir) {
+        const slug = label.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 48);
+        await page.screenshot({ path: join(artifactDir, `fail-${slug}.png`) }).catch(() => {});
+      }
+      if (!asJson) console.error(`FAIL [Whole-Site Archetype]: ${label} -> ${err.message}`);
+    } finally {
+      page.off('pageerror', onPageErr);
+      page.off('console', onConsole);
     }
-    passed++;
-    console.log(`PASS [Whole-Site Archetype]: ${label}`);
   };
 
   await checkArchetype('/a-landing', 'A. Simple Landing Page');
@@ -209,18 +236,40 @@ try {
   await checkArchetype('/h-standalone', 'H. Standalone Site (Zero UDI)');
 
   // Verify E navigates via PJAX cleanly to nested film URL + survives reload + 404s invalid route
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto(`${baseUrl}/e-archive`);
-  await page.click('#to-film');
-  await page.waitForFunction(() => location.pathname === '/e-archive/production/nocturne');
-  await page.reload();
-  assert.equal(await page.textContent('h1'), 'Nocturne (Dir. A. Vega)');
-  assert.equal((await page.goto(`${baseUrl}/e-archive/missing`)).status(), 404);
-  passed++;
-  console.log('PASS [Whole-Site Route E2E]: Archetype E PJAX navigation, nested reload & 404');
+  try {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`${baseUrl}/e-archive`);
+    await page.click('#to-film');
+    await page.waitForFunction(() => location.pathname === '/e-archive/production/nocturne');
+    await page.reload();
+    assert.equal(await page.textContent('h1'), 'Nocturne (Dir. A. Vega)');
+    assert.equal((await page.goto(`${baseUrl}/e-archive/missing`)).status(), 404);
+    passed++;
+    results.push({ name: 'Archetype E PJAX navigation, nested reload & 404', status: 'PASS' });
+    if (!asJson) console.log('PASS [Whole-Site Route E2E]: Archetype E PJAX navigation, nested reload & 404');
+  } catch (err) {
+    failed++;
+    results.push({ name: 'Archetype E PJAX navigation, nested reload & 404', status: 'FAIL', error: err.message });
+    if (artifactDir) await page.screenshot({ path: join(artifactDir, 'fail-archetype-e-pjax.png') }).catch(() => {});
+    if (!asJson) console.error(`FAIL [Whole-Site Route E2E]: ${err.message}`);
+  }
 
   await ctx.close();
-  console.log(`\nALL ${passed} WHOLE-SITE LAYER 5 FIXTURE CHECKS PASSED [Chromium ${browser.version()}].`);
+  const summary = {
+    suite: 'whole-site',
+    browser: 'chromium',
+    version: browser.version(),
+    passed,
+    failed,
+    skipped: 0,
+    executed: passed + failed,
+    skippedReasons: [],
+    results,
+  };
+  if (artifactDir) writeFileSync(join(artifactDir, 'summary.json'), JSON.stringify(summary, null, 2));
+  if (asJson) console.log(JSON.stringify(summary, null, 2));
+  else console.log(`\nALL ${passed} WHOLE-SITE LAYER 5 FIXTURE CHECKS PASSED [Chromium ${browser.version()}] (failed=${failed}, skipped=0).`);
+  if (failed > 0) process.exit(1);
 } finally {
   await browser.close();
   server.close();

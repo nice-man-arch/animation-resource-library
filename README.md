@@ -59,28 +59,31 @@ node <skill-dir>/scripts/lookup.mjs --framework vanilla --category animation-eng
 
 ## Five-Layer Verification & Maintenance
 
+**Honest Reporting Rule (`PASS` / `FAIL` / `SKIP`):** Every test script reports `passed`, `failed`, `skipped`, and `executed` (`passed + failed`) as distinct states via `--json`. Skipped checks are **never** counted in pass totals, and passing `--require-browser` or `--require-compilers` causes missing binaries/compilers to exit `1` rather than skip. Counts below were generated from an actual run on `Linux x86_64` (`Node v26.14.0`, commit `e28fc66`):
+
 | Layer / Script | Command | Deps | Coverage |
 | :--- | :--- | :--- | :--- |
-| **Layer 1, 2 & 5** *(Structural, CLI & Regressions)* | `node tests/validate.mjs` | Zero (`Node >= 18`) | Frontmatter, `index.json` `v2.2.0` taxonomy (`HyperUI` `section-library`, utilities vs engines, `udi-local-vault` isolation), Markdown links, 12-recipe rules, strict `lookup.mjs` & `verify-catalogue.mjs` CLI/mock-npm drift & licence-mismatch validation, and `D1–D5` + `2.3` regression locks (`14/14`). |
-| **Layer 3 & 4** *(Extracted Recipe DOM & Browser E2E)* | `node tests/browser.mjs` | Optional dev `playwright-core` | Supports `--browser <chromium|firefox|webkit>` and real browser execution across all 12 recipes (markup-preserving `splitWordsSafely`, dynamic `mountBatchReveals.refresh()` + fail-open) plus PJAX head/redirect/non-HTML/`startViewTransition` error fallbacks, cross-route `#hash` navigation, `popstate`, `404`, and teardown (`13/13`; skips if browser binary absent unless `--require-browser`). |
-| **Framework Compilers, SSR & Hydration** *(React, Vue 3, Svelte 5)* | `node tests/frameworks.mjs --require-compilers` | TypeScript, React 19, Vue 3, Svelte 5 | Compiles & SSR-executes representative fixtures (`tests/framework-fixtures/`), verifies React SSR first-paint visibility (`opacity !== 0`), and when `playwright-core` is present runs live Chromium client DOM hydration/lifecycle checks for Vue 3 & Svelte 5 (`4/4`; skips gracefully otherwise unless `--require-compilers`). |
-| **Layer 5 Whole-Site** *(Archetypes A–H)* | `node tests/whole-site.mjs` | Optional dev `playwright-core` | Renders & audits 8 whole-site archetypes at `1280px` & `320px` (`9/9`). |
-| **Catalogue Freshness** *(Maintainer)* | `node scripts/verify-catalogue.mjs --network --strict` | Zero (`Node >= 18`) | Enforces positive-integer `--max-age-days`, optional `GITHUB_TOKEN`, explicit GitHub `verified`/`unknown`/`unavailable`/`failed` reporting, npm `license` comparison, `catalogue/version-exceptions.json`, and `--allow-version-drift`. |
+| **Layer 1, 2 & 5** *(Structural, CLI & Regressions)* | `node tests/validate.mjs` | Zero (`Node >= 18`) | Frontmatter, `package.json`/`SKILL.md`/`index.json` version sync, `index.json` `schema_version` `2.2.0` taxonomy, Markdown links, 12-recipe rules, strict `lookup.mjs` & `verify-catalogue.mjs` CLI validation, `inspect-site.mjs` CLI, and `D1–D5` + `2.3` regression locks (**`15/15` executed**). |
+| **UDI Boundary** *(Subordination & Conflict)* | `node tests/udi-boundary.mjs` | Zero (`Node >= 18`) | `DESIGN.md` SHA-256 immutability, zero stray workspace writes, missing/contradictory `ARL_UDI_DECISION_CONFLICT:` reporting, and standalone isolation (**`4/4` executed**). |
+| **Layer 3 & 4** *(Extracted Recipe DOM & Browser E2E)* | `node tests/browser.mjs` | Optional dev `playwright-core` | Supports `--browser <chromium|firefox|webkit>`, `--json`, and `--artifact-dir` across all 12 recipes + PJAX metadata/hash/`popstate`/error fallbacks (**`13/13` executed** in Chromium; skips if browser binary absent unless `--require-browser`). |
+| **Framework Compilers, SSR & Hydration** *(React, Vue 3, Svelte 5)* | `node tests/frameworks.mjs --require-compilers` | TypeScript, React 19, Vue 3, Svelte 5 | Compiles & SSR-executes representative fixtures (`tests/framework-fixtures/`), verifies React SSR first-paint visibility (`opacity !== 0`), and runs live Chromium DOM hydration for Vue 3 & Svelte 5 (**`4/4` executed**; skips gracefully unless `--require-compilers`). |
+| **Layer 5 Whole-Site** *(Archetypes A–H)* | `node tests/whole-site.mjs` | Optional dev `playwright-core` | Renders & audits 8 whole-site archetypes at `1280px` & `320px` (**`9/9` executed** in Chromium). |
+| **Site Render Inspector** *(Optional)* | `node scripts/inspect-site.mjs --url <url> --out <dir>` | Optional dev `playwright-core` | Captures `1280×800` & `375×812` PNGs and checks `MOT-01`, `LAY-01`, `scaleRatio`, broken images, and page errors. |
+| **Catalogue Freshness** *(Maintainer)* | `node scripts/verify-catalogue.mjs --network --strict` | Zero (`Node >= 18`) | Enforces `--max-age-days`, optional `GITHUB_TOKEN`, strict `--allow-rate-limited` gating, npm `license` comparison, `catalogue/version-exceptions.json`, and `--allow-version-drift`. |
 
-CI runs automatically on push/PR via [.github/workflows/ci.yml](.github/workflows/ci.yml) across `structural-and-cli`, `framework-compile`, `browser-e2e-chromium`, `browser-e2e-firefox`, and `browser-e2e-webkit` jobs, with scheduled weekly upstream checks and `$GITHUB_STEP_SUMMARY` failure breakdowns in [.github/workflows/catalogue-freshness.yml](.github/workflows/catalogue-freshness.yml).
+CI runs automatically on push/PR via [.github/workflows/ci.yml](.github/workflows/ci.yml) using `scripts/check-test-manifest.mjs` (asserting `executed === expected` from [tests/manifest.json](tests/manifest.json) with `skipped === 0`) across `structural-and-cli` (`ubuntu-latest`, `macos-latest`, `windows-latest`), `framework-compile`, `browser-e2e-chromium`, `browser-e2e-firefox`, and `browser-e2e-webkit` (uploading failure screenshots/logs/summaries), with scheduled weekly upstream checks in [.github/workflows/catalogue-freshness.yml](.github/workflows/catalogue-freshness.yml).
 
 ---
 
-## Cross-Platform Compatibility & Honest Verification Matrix
+## Tested-Host Matrix (`2026-12-15`)
 
-| Target / Runtime | Scope Paths | Verification Status (`2026-12-14`) |
-| :--- | :--- | :--- |
-| **Google Antigravity** | `~/.agents/skills/animation-resource-library/` + `~/.gemini/config/skills/` | **Verified live** across UDI-integrated, standalone, and controlled A/B evaluation sessions + filesystem symlinks |
-| **Claude Code** | `~/.claude/skills/animation-resource-library/` or `.claude/skills/` | **Structure verified** (`SKILL.md` frontmatter & symlink on disk); **live CLI runtime unverified** (`claude` binary absent on host) |
-| **OpenAI Codex** | `~/.codex/skills/animation-resource-library/` or `.agents/skills/` | **Structure verified** (`SKILL.md` frontmatter & symlink on disk); **live CLI runtime unverified** (`codex` binary absent on host) |
-| **Chromium Browser E2E** | Recipes `01–12`, PJAX & Whole-Site `A–H` | **Verified live in Chromium `159.0.8154.58`** (`13/13` browser E2E + `9/9` whole-site checks) |
-| **Firefox & WebKit Engines** | `.github/workflows/ci.yml` (`browser-e2e-firefox`, `browser-e2e-webkit`) | **CI jobs configured; local execution unverified** (Firefox & WebKit binaries absent on host). Progressive API fallbacks documented in [references/accessibility-and-performance.md](references/accessibility-and-performance.md#4-cross-browser-progressive-apis--graceful-fallbacks). |
-| **React 19 / Vue 3 / Svelte 5 Fixtures** | `tests/framework-fixtures/` (`ReactSharedDetail.tsx`, `VueFlipGrid.vue`, `SvelteDisclosureAndFlip.svelte`) | **Compiled & SSR-executed locally** (`4/4`) with live Chromium client DOM hydration verified for **Vue 3** & **Svelte 5**; **React 19** verified for strict TSX compilation + SSR first-paint visibility (live browser `createRoot` mount requires a host bundler and is not run by `frameworks.mjs`). |
+| Host / Runtime | Host Version | OS | Node Version | Command | Executed Count | Date |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **Google Antigravity** | Local workspace runtime | Linux `x86_64` | `v26.14.0` | `node scripts/check-test-manifest.mjs validate && udi-boundary && frameworks --require-compilers && browser --browser chromium --require-browser && whole-site --require-browser` | `15 + 4 + 4 + 13 + 9` (`45/45`) | `2026-12-15` |
+| **Claude Code CLI** | `not run` *(binary absent)* | Linux `x86_64` | — | — | `not run` | `2026-12-15` |
+| **OpenAI Codex CLI** | `not run` *(binary absent)* | Linux `x86_64` | — | — | `not run` | `2026-12-15` |
+| **GitHub Actions CI (Chromium / Firefox / WebKit)** | GitHub-hosted `ubuntu-24.04` | Linux `x86_64` | `v22` | `scripts/check-test-manifest.mjs browser --browser <engine> --require-browser` | `13` per engine + `9` whole-site | `2026-12-14` |
+| **GitHub Actions CI (Windows / macOS CLI)** | GitHub-hosted runners | Windows / macOS | `v22` | `node tests/validate.mjs` | `15` (`validate`) | `2026-12-14` |
 
 ### Cross-Platform Installation (Linux, macOS & Windows)
 
